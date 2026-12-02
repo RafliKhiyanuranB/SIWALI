@@ -917,6 +917,7 @@ export type Database = {
       }
       get_kpi_dashboard: { Args: { p_period_id?: number }; Returns: Json }
       grade_points: { Args: { p_grade: string }; Returns: number }
+      is_nim_registered: { Args: { p_nim: string }; Returns: boolean }
       resolve_special_escalation: {
         Args: {
           p_action: string

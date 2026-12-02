@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { RecruitmentPeriod } from '../types';
-import { fetchActivePeriod, formatDateId } from '../api';
+import { checkNimRegistered, fetchActivePeriod, formatDateId } from '../api';
 import { homeRouteForRole, useAuth } from '../contexts/AuthContext';
 
 export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
@@ -58,16 +58,41 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
     e.preventDefault();
     setError('');
     setInfo('');
+
+    const cleanNim = regForm.nim.trim();
+    const parsedIpk = Number(regForm.ipk);
+    const parsedSemester = Number(regForm.semester);
+    if (!cleanNim) {
+      setError('NIM wajib diisi.');
+      return;
+    }
+    if (Number.isNaN(parsedIpk) || parsedIpk < 0 || parsedIpk > 4) {
+      setError('IPK harus berada di antara 0.00 sampai 4.00.');
+      return;
+    }
+    if (Number.isNaN(parsedSemester) || parsedSemester < 1 || parsedSemester > 14) {
+      setError('Semester harus berada di antara 1 sampai 14.');
+      return;
+    }
+
     setLoading(true);
     try {
+      const nimExists = await checkNimRegistered(cleanNim);
+      if (nimExists) {
+        const msg = `NIM ${cleanNim} sudah terdaftar. Silakan gunakan NIM lain atau masuk dengan akun yang sudah ada.`;
+        setError(msg);
+        window.alert(msg);
+        return;
+      }
+
       const res = await signUp({
-        nim: regForm.nim,
+        nim: cleanNim,
         email: regForm.email,
         password: regForm.password,
         full_name: regForm.full_name,
         angkatan: Number(regForm.angkatan),
-        semester: Number(regForm.semester),
-        ipk: Number(regForm.ipk),
+        semester: parsedSemester,
+        ipk: parsedIpk,
         phone: regForm.phone,
       });
       if (res.needsEmailConfirmation) {
@@ -80,7 +105,17 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
         navigate('/portal', { replace: true });
       }
     } catch (err) {
-      setError((err as Error).message);
+      const rawMsg = (err as Error).message || '';
+      const lower = rawMsg.toLowerCase();
+      if (lower.includes('database error saving new user')) {
+        const msg = `NIM ${cleanNim} sudah terdaftar atau data pendaftaran tidak valid.`;
+        setError(msg);
+        window.alert(msg);
+      } else if (lower.includes('already registered')) {
+        setError('Email sudah terdaftar. Silakan masuk melalui tab Masuk.');
+      } else {
+        setError(rawMsg);
+      }
     } finally {
       setLoading(false);
     }
@@ -202,6 +237,8 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
                   <label className="mb-1 block text-[12px] font-medium">Angkatan</label>
                   <input
                     type="number"
+                    min={2018}
+                    max={2030}
                     required
                     value={regForm.angkatan}
                     onChange={(e) => setRegForm({ ...regForm, angkatan: e.target.value })}
@@ -224,6 +261,8 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
                   <label className="mb-1 block text-[12px] font-medium">Semester</label>
                   <input
                     type="number"
+                    min={1}
+                    max={14}
                     required
                     value={regForm.semester}
                     onChange={(e) => setRegForm({ ...regForm, semester: e.target.value })}
@@ -234,6 +273,8 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
                   <label className="mb-1 block text-[12px] font-medium">IPK</label>
                   <input
                     type="number"
+                    min={0}
+                    max={4}
                     step="0.01"
                     required
                     value={regForm.ipk}

@@ -835,3 +835,13 @@ export async function fetchKpiDashboard(periodId: number | null) {
     devilsQuadrangle: KpiRow[];
   };
 }
+
+export async function checkNimRegistered(nim: string): Promise<boolean> {
+  const cleanNim = nim.trim();
+  if (!cleanNim) return false;
+  const { data, error } = await supabase.rpc('is_nim_registered', {
+    p_nim: cleanNim,
+  });
+  if (error) throw error;
+  return Boolean(data);
+}
