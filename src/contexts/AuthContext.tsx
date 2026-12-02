@@ -92,6 +92,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       email: input.email.trim().toLowerCase(),
       password: input.password,
       options: {
+        emailRedirectTo: `${window.location.origin}/portal`,
         data: {
           nim: input.nim.trim(),
           full_name: input.full_name.trim(),
