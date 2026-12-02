@@ -19,6 +19,7 @@ import {
   fetchPortalData,
   formatDateId,
   openStoredDocument,
+  parseDecimalInput,
   selectCourseRpc,
   submitApplicationWithStorage,
 } from '../api';
@@ -121,6 +122,16 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
   async function handleSubmitApplication(e: React.FormEvent) {
     e.preventDefault();
     if (!data?.period) return;
+    const parsedIpk = parseDecimalInput(formState.ipk);
+    const parsedSem = Number(formState.semester);
+    if (Number.isNaN(parsedIpk) || parsedIpk < 0 || parsedIpk > 4) {
+      setMessage({ tone: 'err', text: 'IPK harus berada di antara 0.00 sampai 4.00.' });
+      return;
+    }
+    if (Number.isNaN(parsedSem) || parsedSem < 1 || parsedSem > 14) {
+      setMessage({ tone: 'err', text: 'Semester harus berada di antara 1 sampai 14.' });
+      return;
+    }
     setSubmitting(true);
     setMessage(null);
     try {
@@ -129,15 +140,15 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
         period: data.period,
         existingApp: data.application,
         form: {
-          nim: formState.nim,
-          full_name: formState.full_name,
-          email: formState.email,
-          phone: formState.phone,
+          nim: formState.nim.trim(),
+          full_name: formState.full_name.trim(),
+          email: formState.email.trim(),
+          phone: formState.phone.trim(),
           angkatan: Number(formState.angkatan),
-          semester: Number(formState.semester),
-          ipk: Number(formState.ipk),
+          semester: parsedSem,
+          ipk: parsedIpk,
           preferred_lab_id: formState.preferred_lab_id ? Number(formState.preferred_lab_id) : null,
-          motivation: formState.motivation,
+          motivation: formState.motivation.trim(),
         },
         files: selectedFiles,
       });
@@ -326,7 +337,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
               <label className="mb-1 block text-[12px] font-medium">NIM</label>
               <input
                 type="text"
-                disabled={!canEditDocs}
+                disabled={!canEditDocs || Boolean(user.nim)}
                 required
                 value={formState.nim}
                 onChange={(e) => setFormState({ ...formState, nim: e.target.value })}
@@ -359,6 +370,8 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
               <label className="mb-1 block text-[12px] font-medium">Semester</label>
               <input
                 type="number"
+                min={1}
+                max={14}
                 disabled={!canEditDocs}
                 required
                 value={formState.semester}
@@ -369,8 +382,8 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
             <div>
               <label className="mb-1 block text-[12px] font-medium">IPK</label>
               <input
-                type="number"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
                 disabled={!canEditDocs}
                 required
                 value={formState.ipk}

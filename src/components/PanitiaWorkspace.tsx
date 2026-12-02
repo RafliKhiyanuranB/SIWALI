@@ -7,6 +7,7 @@ import {
   createNewPeriod,
   fetchPanitiaApplications,
   openStoredDocument,
+  parseDecimalInput,
   revalidateApplicationRpc,
   runAutoRekapRpc,
   submitDayGradeRpc,
@@ -99,24 +100,26 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePeriodId]);
 
-  const selectedApp = apps.find((a) => a.id === selectedAppId) || null;
-
-  useEffect(() => {
-    if (!selectedApp || !period) return;
-    const dayKey = `day${gradeDay}` as 'day1' | 'day2' | 'day3';
-    setAttended(selectedApp[`${dayKey}_attended`] === false ? false : true);
-    setGradeNotes(selectedApp[`${dayKey}_notes`] || '');
-    const criteria = period.rubric_config[dayKey]?.criteria || [];
-    const next: Record<string, number> = {};
-    for (const c of criteria) {
-      next[c.key] = selectedApp[`${dayKey}_rubric`]?.[c.key] ?? 80;
-    }
-    setCriteriaScores(next);
-  }, [selectedAppId, gradeDay, selectedApp?.id, period]);
-
   const gradableApps = apps.filter(
     (a) => !['DRAFT', 'MENUNGGU_VALIDASI', 'PERLU_REVISI', 'GUGUR_BERKAS'].includes(a.bpmn_state)
   );
+  const selectedApp = apps.find((a) => a.id === selectedAppId) || null;
+  const gradableSelectedApp = gradableApps.find((a) => a.id === selectedAppId) || gradableApps[0] || null;
+  const gradingTarget = tab === 'grading' ? gradableSelectedApp : selectedApp;
+
+  useEffect(() => {
+    if (!gradingTarget || !period) return;
+    const dayKey = `day${gradeDay}` as 'day1' | 'day2' | 'day3';
+    setAttended(gradingTarget[`${dayKey}_attended`] === false ? false : true);
+    setGradeNotes(gradingTarget[`${dayKey}_notes`] || '');
+    const criteria = period.rubric_config[dayKey]?.criteria || [];
+    const next: Record<string, number> = {};
+    for (const c of criteria) {
+      next[c.key] = gradingTarget[`${dayKey}_rubric`]?.[c.key] ?? 80;
+    }
+    setCriteriaScores(next);
+  }, [selectedAppId, gradeDay, gradingTarget?.id, period, tab]);
+
   const rekapApps = apps
     .filter((a) => a.total_score != null || a.bpmn_state === 'TEREKAP')
     .sort((a, b) => (a.rank_position ?? 999) - (b.rank_position ?? 999));
@@ -149,12 +152,12 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
 
   async function handleSaveGrade(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedApp) return;
+    if (!gradableSelectedApp) return;
     setBusy(true);
     setMessage(null);
     try {
       const res = await submitDayGradeRpc({
-        applicationId: selectedApp.id,
+        applicationId: gradableSelectedApp.id,
         day: gradeDay,
         attended,
         criteriaScores,
@@ -164,7 +167,7 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
         tone: 'ok',
         text: res.autoRekap
           ? `Nilai Hari 3 disimpan & Rekap Otomatis selesai (${res.autoRekap.durationMs} ms).`
-          : `Nilai Hari ${gradeDay} untuk ${selectedApp.full_name} disimpan.`,
+          : `Nilai Hari ${gradeDay} untuk ${gradableSelectedApp.full_name} disimpan.`,
       });
       await loadData();
       await onRefreshShell();
@@ -218,15 +221,29 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
   async function handleSavePeriod(e: React.FormEvent) {
     e.preventDefault();
     if (!period) return;
+    if (!periodForm.registration_end) {
+      setMessage({ tone: 'err', text: 'Tanggal batas akhir daftar wajib diisi.' });
+      return;
+    }
+    const parsedMinIpk = parseDecimalInput(periodForm.min_ipk);
+    const parsedPassing = parseDecimalInput(periodForm.passing_score);
+    if (Number.isNaN(parsedMinIpk) || parsedMinIpk < 0 || parsedMinIpk > 4) {
+      setMessage({ tone: 'err', text: 'Minimal IPK harus di antara 0.00 sampai 4.00.' });
+      return;
+    }
+    if (Number.isNaN(parsedPassing) || parsedPassing < 0 || parsedPassing > 100) {
+      setMessage({ tone: 'err', text: 'Ambang nilai lulus harus di antara 0 sampai 100.' });
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
       await updatePeriodSettings(period.id, {
-        name: periodForm.name,
+        name: periodForm.name.trim(),
         status: periodForm.status,
         registration_end: new Date(`${periodForm.registration_end}T23:59:59`).toISOString(),
-        min_ipk: Number(periodForm.min_ipk),
-        passing_score: Number(periodForm.passing_score),
+        min_ipk: parsedMinIpk,
+        passing_score: parsedPassing,
       });
       setMessage({ tone: 'ok', text: 'Pengaturan periode diperbarui.' });
       await loadData();
@@ -484,51 +501,72 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
           {tab === 'grading' && (
             <div className="grid gap-4 lg:grid-cols-12">
               <div className="panel divide-y divide-[#f3f4f6] p-3 lg:col-span-5">
-                {gradableApps.map((a) => (
-                  <button
-                    key={a.id}
-                    onClick={() => setSelectedAppId(a.id)}
-                    className={`block w-full px-3 py-2.5 text-left text-[12.5px] ${
-                      selectedAppId === a.id ? 'rounded bg-[#eff6ff]' : 'hover:bg-[#f9fafb]'
-                    }`}
-                  >
-                    <div className="flex justify-between font-semibold">
-                      <span>{a.full_name}</span>
-                      <span className="font-mono text-[#6b7280]">{a.nim}</span>
-                    </div>
-                    <div className="mt-1 font-mono text-[11.5px] text-[#4b5563]">
-                      H1: {a.day1_attended === false ? 'Absen' : a.day1_score ?? '-'} | H2:{' '}
-                      {a.day2_attended === false ? 'Absen' : a.day2_score ?? '-'} | H3:{' '}
-                      {a.day3_attended === false ? 'Absen' : a.day3_score ?? '-'}
-                    </div>
-                  </button>
-                ))}
+                {gradableApps.length === 0 ? (
+                  <p className="p-3 text-[13px] text-[#6b7280]">
+                    Belum ada peserta berstatus Lolos Berkas pada periode ini.
+                  </p>
+                ) : (
+                  gradableApps.map((a) => (
+                    <button
+                      key={a.id}
+                      onClick={() => setSelectedAppId(a.id)}
+                      className={`block w-full px-3 py-2.5 text-left text-[12.5px] ${
+                        gradableSelectedApp?.id === a.id ? 'rounded bg-[#eff6ff]' : 'hover:bg-[#f9fafb]'
+                      }`}
+                    >
+                      <div className="flex justify-between font-semibold">
+                        <span>{a.full_name}</span>
+                        <span className="font-mono text-[#6b7280]">{a.nim}</span>
+                      </div>
+                      <div className="mt-1 font-mono text-[11.5px] text-[#4b5563]">
+                        H1: {a.day1_attended === false ? 'Absen' : a.day1_score ?? '-'} | H2:{' '}
+                        {a.day2_attended === false ? 'Absen' : a.day2_score ?? '-'} | H3:{' '}
+                        {a.day3_attended === false ? 'Absen' : a.day3_score ?? '-'}
+                      </div>
+                    </button>
+                  ))
+                )}
               </div>
 
               <div className="panel p-5 lg:col-span-7">
-                {!selectedApp || !period ? (
-                  <p className="text-[13px] text-[#6b7280]">Pilih peserta di sebelah kiri.</p>
+                {!gradableSelectedApp || !period ? (
+                  <p className="text-[13px] text-[#6b7280]">Pilih peserta lolos berkas di sebelah kiri.</p>
                 ) : (
                   <form onSubmit={handleSaveGrade} className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e7eb] pb-3">
                       <div className="font-bold text-[#111827]">
-                        {selectedApp.full_name} ({selectedApp.nim})
+                        {gradableSelectedApp.full_name} ({gradableSelectedApp.nim})
                       </div>
                       <div className="flex gap-1">
-                        {([1, 2, 3] as const).map((d) => (
-                          <button
-                            key={d}
-                            type="button"
-                            onClick={() => setGradeDay(d)}
-                            className={`rounded px-2.5 py-1 text-[12px] font-semibold ${
-                              gradeDay === d
-                                ? 'bg-[#1A355B] text-white'
-                                : 'border border-[#d1d5db] text-[#4b5563]'
-                            }`}
-                          >
-                            Hari {d}
-                          </button>
-                        ))}
+                        {([1, 2, 3] as const).map((d) => {
+                          const dayLocked =
+                            (d === 2 &&
+                              (gradableSelectedApp.day1_attended !== true ||
+                                gradableSelectedApp.day1_score == null)) ||
+                            (d === 3 &&
+                              (gradableSelectedApp.day2_attended !== true ||
+                                gradableSelectedApp.day2_score == null));
+                          return (
+                            <button
+                              key={d}
+                              type="button"
+                              disabled={dayLocked}
+                              title={
+                                dayLocked
+                                  ? `Selesaikan Tes Hari ${d - 1} (Hadir) terlebih dahulu`
+                                  : undefined
+                              }
+                              onClick={() => setGradeDay(d)}
+                              className={`rounded px-2.5 py-1 text-[12px] font-semibold disabled:cursor-not-allowed disabled:opacity-45 ${
+                                gradeDay === d
+                                  ? 'bg-[#1A355B] text-white'
+                                  : 'border border-[#d1d5db] text-[#4b5563]'
+                              }`}
+                            >
+                              Hari {d}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
@@ -749,6 +787,7 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
                   <label className="mb-1 block text-[12px] font-medium">Batas Akhir Daftar</label>
                   <input
                     type="date"
+                    required
                     value={periodForm.registration_end}
                     onChange={(e) =>
                       setPeriodForm({ ...periodForm, registration_end: e.target.value })
@@ -759,8 +798,9 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
                 <div>
                   <label className="mb-1 block text-[12px] font-medium">Min. IPK</label>
                   <input
-                    type="number"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
+                    required
                     value={periodForm.min_ipk}
                     onChange={(e) => setPeriodForm({ ...periodForm, min_ipk: e.target.value })}
                     className="w-full rounded-md border border-[#d1d5db] px-3 py-1.5"
@@ -769,7 +809,9 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
                 <div>
                   <label className="mb-1 block text-[12px] font-medium">Ambang Nilai</label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="decimal"
+                    required
                     value={periodForm.passing_score}
                     onChange={(e) =>
                       setPeriodForm({ ...periodForm, passing_score: e.target.value })

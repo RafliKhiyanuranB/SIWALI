@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { RecruitmentPeriod } from '../types';
-import { checkNimRegistered, fetchActivePeriod, formatDateId } from '../api';
+import { checkNimRegistered, fetchActivePeriod, formatDateId, parseDecimalInput } from '../api';
 import { homeRouteForRole, useAuth } from '../contexts/AuthContext';
 
 export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
   initialMode = 'login',
 }) => {
-  const { signIn, signUp, profile } = useAuth();
+  const { signIn, signUp, profile, authNotice, clearAuthNotice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
@@ -42,13 +42,24 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
     e.preventDefault();
     setError('');
     setInfo('');
+    clearAuthNotice();
     setLoading(true);
     try {
       await signIn(email, password);
       const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
       navigate(from || homeRouteForRole(profile?.role), { replace: true });
     } catch (err) {
-      setError((err as Error).message);
+      const raw = (err as Error).message || '';
+      const lower = raw.toLowerCase();
+      if (lower.includes('invalid login credentials')) {
+        setError('Email atau kata sandi salah.');
+      } else if (lower.includes('email not confirmed')) {
+        setError(
+          'Email Anda belum dikonfirmasi. Silakan cek kotak masuk atau folder spam email Anda dan klik tautan verifikasi.'
+        );
+      } else {
+        setError(raw);
+      }
     } finally {
       setLoading(false);
     }
@@ -58,16 +69,17 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
     e.preventDefault();
     setError('');
     setInfo('');
+    clearAuthNotice();
 
     const cleanNim = regForm.nim.trim();
-    const parsedIpk = Number(regForm.ipk);
+    const parsedIpk = parseDecimalInput(regForm.ipk);
     const parsedSemester = Number(regForm.semester);
     if (!cleanNim) {
       setError('NIM wajib diisi.');
       return;
     }
     if (Number.isNaN(parsedIpk) || parsedIpk < 0 || parsedIpk > 4) {
-      setError('IPK harus berada di antara 0.00 sampai 4.00.');
+      setError('IPK harus berupa angka di antara 0.00 sampai 4.00.');
       return;
     }
     if (Number.isNaN(parsedSemester) || parsedSemester < 1 || parsedSemester > 14) {
@@ -97,7 +109,7 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
       });
       if (res.needsEmailConfirmation) {
         setInfo(
-          'Akun berhasil dibuat. Silakan cek kotak masuk email Anda untuk konfirmasi sebelum masuk.'
+          'Akun berhasil dibuat. Silakan cek kotak masuk atau spam email Anda untuk konfirmasi sebelum masuk.'
         );
         setMode('login');
         setEmail(regForm.email);
@@ -113,6 +125,8 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
         window.alert(msg);
       } else if (lower.includes('already registered')) {
         setError('Email sudah terdaftar. Silakan masuk melalui tab Masuk.');
+      } else if (lower.includes('password should be at least')) {
+        setError('Kata sandi minimal terdiri dari 6 karakter.');
       } else {
         setError(rawMsg);
       }
@@ -176,9 +190,9 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
             </button>
           </div>
 
-          {error && (
+          {(error || authNotice) && (
             <div className="mb-3 rounded-md border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-[12.5px] text-[#b91c1c]">
-              {error}
+              {error || authNotice}
             </div>
           )}
 
@@ -272,11 +286,10 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
                 <div>
                   <label className="mb-1 block text-[12px] font-medium">IPK</label>
                   <input
-                    type="number"
-                    min={0}
-                    max={4}
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     required
+                    placeholder="3.50"
                     value={regForm.ipk}
                     onChange={(e) => setRegForm({ ...regForm, ipk: e.target.value })}
                     className="w-full rounded-md border border-[#d1d5db] px-2.5 py-1.5 text-[13px]"

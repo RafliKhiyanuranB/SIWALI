@@ -84,13 +84,22 @@ export const BpmnKpiView: React.FC<BpmnKpiViewProps> = ({
   onPeriodChange,
 }) => {
   const [data, setData] = useState<KpiResponse | null>(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetchKpiDashboard(activePeriodId).then(setData);
+    setError('');
+    fetchKpiDashboard(activePeriodId)
+      .then(setData)
+      .catch((err: Error) => setError(err.message));
   }, [activePeriodId]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+      {error && (
+        <div className="rounded-md border border-[#fecaca] bg-[#fef2f2] px-4 py-2.5 text-[13px] text-[#991b1b]">
+          {error}
+        </div>
+      )}
       <div className="panel flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
           <h2 className="text-[16px] font-bold text-[#111827]">

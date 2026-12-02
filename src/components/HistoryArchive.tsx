@@ -14,9 +14,11 @@ export const HistoryArchive: React.FC<HistoryArchiveProps> = ({ periods, labs })
   const [labName, setLabName] = useState('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   async function loadHistory() {
     setLoading(true);
+    setError('');
     try {
       const rows = await fetchAssignmentHistory({
         periodId,
@@ -24,6 +26,8 @@ export const HistoryArchive: React.FC<HistoryArchiveProps> = ({ periods, labs })
         search,
       });
       setRecords(rows);
+    } catch (err) {
+      setError((err as Error).message);
     } finally {
       setLoading(false);
     }
@@ -103,6 +107,11 @@ export const HistoryArchive: React.FC<HistoryArchiveProps> = ({ periods, labs })
         </form>
 
         <div className="overflow-x-auto">
+          {error && (
+            <div className="mb-3 rounded-md border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-[12.5px] text-[#991b1b]">
+              {error}
+            </div>
+          )}
           <table className="w-full border-collapse text-left text-[12.5px]">
             <thead>
               <tr className="border-b border-[#e5e7eb] text-[#6b7280]">

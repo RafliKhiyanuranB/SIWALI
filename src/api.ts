@@ -43,6 +43,10 @@ export const STATE_META: Record<
   BERTUGAS: { label: 'Asisten Praktikum Aktif', tone: 'green', desc: 'Resmi bertugas & tercatat di arsip SK Lab.' },
 };
 
+export function parseDecimalInput(value: string | number): number {
+  return Number(String(value).trim().replace(',', '.'));
+}
+
 export function formatDateId(iso?: string | null) {
   if (!iso) return '-';
   const d = new Date(iso);
@@ -340,6 +344,24 @@ export async function submitApplicationWithStorage(params: {
 }) {
   const { userId, period, existingApp, form, files } = params;
 
+  // Pre-validate selected file formats and sizes before mutating application state
+  for (const reqDoc of period.document_requirements) {
+    const file = files[reqDoc.key];
+    if (!file) continue;
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (reqDoc.allowed_ext.length > 0 && !reqDoc.allowed_ext.map((e) => e.toLowerCase()).includes(ext)) {
+      throw new Error(
+        `Format berkas "${reqDoc.label}" (.${ext || '?'}) tidak didukung. Gunakan: ${reqDoc.allowed_ext.join(', ')}.`
+      );
+    }
+    const maxBytes = (reqDoc.max_mb || 5) * 1048576;
+    if (file.size <= 0 || file.size > maxBytes) {
+      throw new Error(
+        `Ukuran berkas "${reqDoc.label}" harus antara 1 byte hingga maksimal ${reqDoc.max_mb || 5} MB.`
+      );
+    }
+  }
+
   let appId: number;
   if (existingApp) {
     const { data, error } = await supabase
@@ -386,7 +408,7 @@ export async function submitApplicationWithStorage(params: {
   }
 
   // Sync profile academic details (never touches role)
-  await supabase
+  const { error: profErr } = await supabase
     .from('profiles')
     .update({
       full_name: form.full_name,
@@ -396,6 +418,7 @@ export async function submitApplicationWithStorage(params: {
       ipk: form.ipk,
     })
     .eq('id', userId);
+  if (profErr) throw profErr;
 
   // Upload any selected files to private Supabase Storage bucket
   for (const reqDoc of period.document_requirements) {

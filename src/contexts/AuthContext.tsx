@@ -19,6 +19,8 @@ interface AuthContextValue {
   userId: string | null;
   profile: User | null;
   loading: boolean;
+  authNotice: string | null;
+  clearAuthNotice: () => void;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: SignUpInput) => Promise<{ needsEmailConfirmation: boolean }>;
   signOut: () => Promise<void>;
@@ -37,6 +39,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [claims, setClaims] = useState<JwtPayload | null>(null);
   const [profile, setProfile] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authNotice, setAuthNotice] = useState<string | null>(() => {
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const queryParams = new URLSearchParams(window.location.search);
+    const errDesc = hashParams.get('error_description') || queryParams.get('error_description');
+    const errCode = hashParams.get('error_code') || queryParams.get('error_code');
+    if (errCode === 'otp_expired') {
+      return 'Tautan konfirmasi email sudah kedaluwarsa atau pernah digunakan. Silakan daftar ulang atau masuk bila akun sudah terkonfirmasi.';
+    }
+    return errDesc || null;
+  });
 
   const loadClaimsAndProfile = useCallback(async () => {
     try {
@@ -121,6 +133,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         userId: claims?.sub ?? null,
         profile,
         loading,
+        authNotice,
+        clearAuthNotice: () => setAuthNotice(null),
         signIn,
         signUp,
         signOut,

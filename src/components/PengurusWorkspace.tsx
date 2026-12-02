@@ -17,6 +17,7 @@ import {
   deleteCourseSchedule,
   fetchPengurusData,
   formatDateId,
+  parseDecimalInput,
   resolveEscalationRpc,
   toggleMkWindowRpc,
 } from '../api';
@@ -180,18 +181,31 @@ export const PengurusWorkspace: React.FC<PengurusWorkspaceProps> = ({
   async function handleAddSchedule(e: React.FormEvent) {
     e.preventDefault();
     if (!period) return;
+    if (!newSched.course_id) {
+      setMessage({ tone: 'err', text: 'Pilih mata kuliah terlebih dahulu.' });
+      return;
+    }
+    if (newSched.end_time <= newSched.start_time) {
+      setMessage({ tone: 'err', text: 'Jam selesai harus lebih besar dari jam mulai.' });
+      return;
+    }
+    const parsedQuota = Number(newSched.quota);
+    if (Number.isNaN(parsedQuota) || parsedQuota < 1) {
+      setMessage({ tone: 'err', text: 'Kuota minimal adalah 1 asisten.' });
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
       await addCourseSchedule({
         period_id: period.id,
         course_id: Number(newSched.course_id),
-        class_name: newSched.class_name,
+        class_name: newSched.class_name.trim(),
         day_of_week: newSched.day_of_week,
         start_time: newSched.start_time,
         end_time: newSched.end_time,
-        room: newSched.room,
-        quota: Number(newSched.quota),
+        room: newSched.room.trim(),
+        quota: parsedQuota,
       });
       setMessage({ tone: 'ok', text: 'Jadwal & kuota MK ditambahkan.' });
       await loadAll();
@@ -206,9 +220,12 @@ export const PengurusWorkspace: React.FC<PengurusWorkspaceProps> = ({
     const nextQuota = Math.max(schedule.filled || 1, schedule.quota + delta);
     if (nextQuota === schedule.quota) return;
     setBusy(true);
+    setMessage(null);
     try {
       await adjustScheduleQuota(schedule.id, nextQuota);
       await loadAll();
+    } catch (err) {
+      setMessage({ tone: 'err', text: (err as Error).message });
     } finally {
       setBusy(false);
     }
@@ -216,6 +233,7 @@ export const PengurusWorkspace: React.FC<PengurusWorkspaceProps> = ({
 
   async function handleDeleteSchedule(scheduleId: number) {
     setBusy(true);
+    setMessage(null);
     try {
       await deleteCourseSchedule(scheduleId);
       await loadAll();
@@ -229,6 +247,15 @@ export const PengurusWorkspace: React.FC<PengurusWorkspaceProps> = ({
   async function handleResolveEscalation(escId: number) {
     const cfg = escAction[escId];
     if (!cfg) return;
+    if (!cfg.endDate) {
+      setMessage({ tone: 'err', text: 'Tanggal perpanjangan wajib diisi.' });
+      return;
+    }
+    const parsedPassing = parseDecimalInput(cfg.passing);
+    if (Number.isNaN(parsedPassing) || parsedPassing < 0 || parsedPassing > 100) {
+      setMessage({ tone: 'err', text: 'Ambang nilai harus berada di antara 0 sampai 100.' });
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
@@ -236,7 +263,7 @@ export const PengurusWorkspace: React.FC<PengurusWorkspaceProps> = ({
         escalationId: escId,
         action: cfg.action,
         newEndIso: new Date(`${cfg.endDate}T23:59:59`).toISOString(),
-        newPassing: Number(cfg.passing),
+        newPassing: parsedPassing,
         notes: cfg.notes,
       });
       setMessage({ tone: 'ok', text: `SOP diselesaikan: ${cfg.action}.` });
