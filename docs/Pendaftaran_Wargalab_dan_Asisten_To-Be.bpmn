@@ -1,0 +1,442 @@
+<?xml version="1.0" ?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_ToBe_Kelompok8_v2" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Kelompok8-BPM-Generator" exporterVersion="2.0">
+  <bpmn:collaboration id="Collab_ToBe">
+    <bpmn:participant id="Pool_Wargalab_ToBe" name="Rekrutmen dan Penugasan Warga Lab (To-Be)" processRef="Process_Wargalab_ToBe"/>
+  </bpmn:collaboration>
+  <bpmn:process id="Process_Wargalab_ToBe" name="Rekrutmen dan Penugasan Warga Lab (To-Be)" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_ToBe">
+      <bpmn:lane id="Lane_Panitia" name="Panitia Rekrutmen">
+        <bpmn:flowNodeRef>Start_Rekrutmen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_BukaPeriode</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Nilai1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Nilai2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Nilai3</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Verifikasi</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_AdaLolos</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_GugurAkhir</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Calon" name="Calon Pendaftar">
+        <bpmn:flowNodeRef>Task_IsiForm</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_MasihBuka</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_GugurBerkas</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_Hadir1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Gugur1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Tes1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_Hadir2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Gugur2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Tes2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_Hadir3</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Gugur3</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Tes3</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Sistem" name="Sistem Informasi Lab">
+        <bpmn:flowNodeRef>Task_ValidasiBerkas</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_BerkasValid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_NotifKurang</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_NotifJadwal</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RekapOtomatis</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_NotifAkhir</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ValidasiMK</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_MKValid</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_CatatRiwayat</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Pengurus" name="Pengurus">
+        <bpmn:flowNodeRef>Task_Homebase</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Kuota</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Anggota" name="Anggota Aktif">
+        <bpmn:flowNodeRef>Task_MeetUp</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Timer_Minggu34</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PilihMK</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Pembekalan</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_Bertugas</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Bertugas</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_Rekrutmen" name="Periode Rekrutmen Dimulai"/>
+    <bpmn:task id="Task_BukaPeriode" name="Membuka Periode &amp; Mengatur Syarat di Sistem"/>
+    <bpmn:task id="Task_IsiForm" name="Mengisi Form Digital &amp; Mengunggah 5 Berkas"/>
+    <bpmn:task id="Task_ValidasiBerkas" name="Memvalidasi Kelengkapan Berkas Otomatis"/>
+    <bpmn:exclusiveGateway id="Gw_BerkasValid" name="Berkas Lengkap?"/>
+    <bpmn:task id="Task_NotifKurang" name="Mengirim Notifikasi Kekurangan Berkas"/>
+    <bpmn:exclusiveGateway id="Gw_MasihBuka" name="Masa Daftar Aktif?"/>
+    <bpmn:endEvent id="End_GugurBerkas" name="Gugur (Seleksi Berkas)"/>
+    <bpmn:task id="Task_NotifJadwal" name="Memasukkan ke Grup &amp; Mengirim Jadwal Tes"/>
+    <bpmn:exclusiveGateway id="Gw_Hadir1" name="Hadir Hari 1?"/>
+    <bpmn:endEvent id="End_Gugur1" name="Gugur (Hari 1)"/>
+    <bpmn:task id="Task_Tes1" name="Mengikuti Tes Hari 1: Debugging &amp; Live Code"/>
+    <bpmn:task id="Task_Nilai1" name="Menilai Tes Hari 1 via Rubrik Digital"/>
+    <bpmn:exclusiveGateway id="Gw_Hadir2" name="Hadir Hari 2?"/>
+    <bpmn:endEvent id="End_Gugur2" name="Gugur (Hari 2)"/>
+    <bpmn:task id="Task_Tes2" name="Mengikuti Tes Hari 2: Simulasi Mengajar"/>
+    <bpmn:task id="Task_Nilai2" name="Menilai Tes Hari 2 via Rubrik Digital"/>
+    <bpmn:exclusiveGateway id="Gw_Hadir3" name="Hadir Hari 3?"/>
+    <bpmn:endEvent id="End_Gugur3" name="Gugur (Hari 3)"/>
+    <bpmn:task id="Task_Tes3" name="Mengikuti Tes Hari 3: Wawancara"/>
+    <bpmn:task id="Task_Nilai3" name="Menilai Tes Hari 3 via Rubrik Digital"/>
+    <bpmn:task id="Task_RekapOtomatis" name="Merekap Nilai &amp; Pemeringkatan Otomatis"/>
+    <bpmn:task id="Task_Verifikasi" name="Memverifikasi Hasil &amp; Menetapkan Kelulusan"/>
+    <bpmn:exclusiveGateway id="Gw_AdaLolos" name="Peserta Lolos?"/>
+    <bpmn:endEvent id="End_GugurAkhir" name="Gugur (Hasil Akhir)"/>
+    <bpmn:task id="Task_NotifAkhir" name="Mengirim Notifikasi Status Akhir di Portal"/>
+    <bpmn:task id="Task_Homebase" name="Menentukan Homebase di Sistem"/>
+    <bpmn:task id="Task_MeetUp" name="Mengikuti Meet Up &amp; Menerima Homebase"/>
+    <bpmn:intermediateCatchEvent id="Timer_Minggu34" name="Menunggu Minggu ke-3–4 Semester Baru">
+      <bpmn:timerEventDefinition id="TimerDef_Timer_Minggu34"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="Task_Kuota" name="Menentukan Kuota Asisten per Mata Kuliah"/>
+    <bpmn:task id="Task_PilihMK" name="Memilih Mata Kuliah &amp; Jadwal Praktikum"/>
+    <bpmn:task id="Task_ValidasiMK" name="Memvalidasi Kelulusan MK, Kuota &amp; Jadwal"/>
+    <bpmn:exclusiveGateway id="Gw_MKValid" name="Pilihan Valid?"/>
+    <bpmn:task id="Task_Pembekalan" name="Mengikuti Pembekalan Asisten Praktikum"/>
+    <bpmn:task id="Task_CatatRiwayat" name="Mencatat Riwayat Penugasan ke Database"/>
+    <bpmn:task id="Task_Bertugas" name="Menjalankan Tugas Asisten Praktikum"/>
+    <bpmn:endEvent id="End_Bertugas" name="Asisten Praktikum Bertugas"/>
+    <bpmn:sequenceFlow id="SF_01" sourceRef="Start_Rekrutmen" targetRef="Task_BukaPeriode"/>
+    <bpmn:sequenceFlow id="SF_02" sourceRef="Task_BukaPeriode" targetRef="Task_IsiForm"/>
+    <bpmn:sequenceFlow id="SF_03" sourceRef="Task_IsiForm" targetRef="Task_ValidasiBerkas"/>
+    <bpmn:sequenceFlow id="SF_04" sourceRef="Task_ValidasiBerkas" targetRef="Gw_BerkasValid"/>
+    <bpmn:sequenceFlow id="SF_05" sourceRef="Gw_BerkasValid" targetRef="Task_NotifKurang" name="Tidak"/>
+    <bpmn:sequenceFlow id="SF_06" sourceRef="Task_NotifKurang" targetRef="Gw_MasihBuka"/>
+    <bpmn:sequenceFlow id="SF_07" sourceRef="Gw_MasihBuka" targetRef="Task_IsiForm" name="Ya (Revisi)"/>
+    <bpmn:sequenceFlow id="SF_08" sourceRef="Gw_MasihBuka" targetRef="End_GugurBerkas" name="Tidak"/>
+    <bpmn:sequenceFlow id="SF_09" sourceRef="Gw_BerkasValid" targetRef="Task_NotifJadwal" name="Ya"/>
+    <bpmn:sequenceFlow id="SF_10" sourceRef="Task_NotifJadwal" targetRef="Gw_Hadir1"/>
+    <bpmn:sequenceFlow id="SF_11" sourceRef="Gw_Hadir1" targetRef="End_Gugur1" name="Tidak"/>
+    <bpmn:sequenceFlow id="SF_12" sourceRef="Gw_Hadir1" targetRef="Task_Tes1" name="Ya"/>
+    <bpmn:sequenceFlow id="SF_13" sourceRef="Task_Tes1" targetRef="Task_Nilai1"/>
+    <bpmn:sequenceFlow id="SF_14" sourceRef="Task_Nilai1" targetRef="Gw_Hadir2"/>
+    <bpmn:sequenceFlow id="SF_15" sourceRef="Gw_Hadir2" targetRef="End_Gugur2" name="Tidak"/>
+    <bpmn:sequenceFlow id="SF_16" sourceRef="Gw_Hadir2" targetRef="Task_Tes2" name="Ya"/>
+    <bpmn:sequenceFlow id="SF_17" sourceRef="Task_Tes2" targetRef="Task_Nilai2"/>
+    <bpmn:sequenceFlow id="SF_18" sourceRef="Task_Nilai2" targetRef="Gw_Hadir3"/>
+    <bpmn:sequenceFlow id="SF_19" sourceRef="Gw_Hadir3" targetRef="End_Gugur3" name="Tidak"/>
+    <bpmn:sequenceFlow id="SF_20" sourceRef="Gw_Hadir3" targetRef="Task_Tes3" name="Ya"/>
+    <bpmn:sequenceFlow id="SF_21" sourceRef="Task_Tes3" targetRef="Task_Nilai3"/>
+    <bpmn:sequenceFlow id="SF_22" sourceRef="Task_Nilai3" targetRef="Task_RekapOtomatis"/>
+    <bpmn:sequenceFlow id="SF_23" sourceRef="Task_RekapOtomatis" targetRef="Task_Verifikasi"/>
+    <bpmn:sequenceFlow id="SF_24" sourceRef="Task_Verifikasi" targetRef="Gw_AdaLolos"/>
+    <bpmn:sequenceFlow id="SF_25" sourceRef="Gw_AdaLolos" targetRef="End_GugurAkhir" name="Tidak"/>
+    <bpmn:sequenceFlow id="SF_26" sourceRef="Gw_AdaLolos" targetRef="Task_NotifAkhir" name="Ya"/>
+    <bpmn:sequenceFlow id="SF_27" sourceRef="Task_NotifAkhir" targetRef="Task_Homebase"/>
+    <bpmn:sequenceFlow id="SF_28" sourceRef="Task_Homebase" targetRef="Task_MeetUp"/>
+    <bpmn:sequenceFlow id="SF_29" sourceRef="Task_MeetUp" targetRef="Timer_Minggu34"/>
+    <bpmn:sequenceFlow id="SF_30" sourceRef="Timer_Minggu34" targetRef="Task_Kuota"/>
+    <bpmn:sequenceFlow id="SF_31" sourceRef="Task_Kuota" targetRef="Task_PilihMK"/>
+    <bpmn:sequenceFlow id="SF_32" sourceRef="Task_PilihMK" targetRef="Task_ValidasiMK"/>
+    <bpmn:sequenceFlow id="SF_33" sourceRef="Task_ValidasiMK" targetRef="Gw_MKValid"/>
+    <bpmn:sequenceFlow id="SF_34" sourceRef="Gw_MKValid" targetRef="Task_PilihMK" name="Tidak"/>
+    <bpmn:sequenceFlow id="SF_35" sourceRef="Gw_MKValid" targetRef="Task_Pembekalan" name="Ya"/>
+    <bpmn:sequenceFlow id="SF_36" sourceRef="Task_Pembekalan" targetRef="Task_CatatRiwayat"/>
+    <bpmn:sequenceFlow id="SF_37" sourceRef="Task_CatatRiwayat" targetRef="Task_Bertugas"/>
+    <bpmn:sequenceFlow id="SF_38" sourceRef="Task_Bertugas" targetRef="End_Bertugas"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_ToBe">
+    <bpmndi:BPMNPlane id="BPMNPlane_ToBe" bpmnElement="Collab_ToBe">
+      <bpmndi:BPMNShape id="Shape_Pool_Wargalab_ToBe" bpmnElement="Pool_Wargalab_ToBe" isHorizontal="true">
+        <dc:Bounds x="40" y="40" width="3300" height="990"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Panitia" bpmnElement="Lane_Panitia" isHorizontal="true">
+        <dc:Bounds x="70" y="40" width="3270" height="180"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Calon" bpmnElement="Lane_Calon" isHorizontal="true">
+        <dc:Bounds x="70" y="220" width="3270" height="230"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Sistem" bpmnElement="Lane_Sistem" isHorizontal="true">
+        <dc:Bounds x="70" y="450" width="3270" height="220"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Pengurus" bpmnElement="Lane_Pengurus" isHorizontal="true">
+        <dc:Bounds x="70" y="670" width="3270" height="170"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_Anggota" bpmnElement="Lane_Anggota" isHorizontal="true">
+        <dc:Bounds x="70" y="840" width="3270" height="190"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start_Rekrutmen" bpmnElement="Start_Rekrutmen">
+        <dc:Bounds x="110" y="112" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_BukaPeriode" bpmnElement="Task_BukaPeriode">
+        <dc:Bounds x="200" y="90" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_IsiForm" bpmnElement="Task_IsiForm">
+        <dc:Bounds x="200" y="285" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ValidasiBerkas" bpmnElement="Task_ValidasiBerkas">
+        <dc:Bounds x="200" y="480" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_BerkasValid" bpmnElement="Gw_BerkasValid">
+        <dc:Bounds x="410" y="495" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_NotifKurang" bpmnElement="Task_NotifKurang">
+        <dc:Bounds x="365" y="575" width="140" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_MasihBuka" bpmnElement="Gw_MasihBuka">
+        <dc:Bounds x="410" y="300" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_GugurBerkas" bpmnElement="End_GugurBerkas">
+        <dc:Bounds x="417" y="230" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_NotifJadwal" bpmnElement="Task_NotifJadwal">
+        <dc:Bounds x="560" y="480" width="150" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_Hadir1" bpmnElement="Gw_Hadir1">
+        <dc:Bounds x="770" y="300" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Gugur1" bpmnElement="End_Gugur1">
+        <dc:Bounds x="777" y="390" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Tes1" bpmnElement="Task_Tes1">
+        <dc:Bounds x="880" y="285" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Nilai1" bpmnElement="Task_Nilai1">
+        <dc:Bounds x="880" y="90" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_Hadir2" bpmnElement="Gw_Hadir2">
+        <dc:Bounds x="1080" y="300" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Gugur2" bpmnElement="End_Gugur2">
+        <dc:Bounds x="1087" y="390" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Tes2" bpmnElement="Task_Tes2">
+        <dc:Bounds x="1190" y="285" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Nilai2" bpmnElement="Task_Nilai2">
+        <dc:Bounds x="1190" y="90" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_Hadir3" bpmnElement="Gw_Hadir3">
+        <dc:Bounds x="1390" y="300" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Gugur3" bpmnElement="End_Gugur3">
+        <dc:Bounds x="1397" y="390" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Tes3" bpmnElement="Task_Tes3">
+        <dc:Bounds x="1500" y="285" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Nilai3" bpmnElement="Task_Nilai3">
+        <dc:Bounds x="1500" y="90" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_RekapOtomatis" bpmnElement="Task_RekapOtomatis">
+        <dc:Bounds x="1700" y="480" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Verifikasi" bpmnElement="Task_Verifikasi">
+        <dc:Bounds x="1700" y="90" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_AdaLolos" bpmnElement="Gw_AdaLolos">
+        <dc:Bounds x="1900" y="105" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_GugurAkhir" bpmnElement="End_GugurAkhir">
+        <dc:Bounds x="1907" y="172" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_NotifAkhir" bpmnElement="Task_NotifAkhir">
+        <dc:Bounds x="2010" y="480" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Homebase" bpmnElement="Task_Homebase">
+        <dc:Bounds x="2200" y="715" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_MeetUp" bpmnElement="Task_MeetUp">
+        <dc:Bounds x="2200" y="895" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Timer_Minggu34" bpmnElement="Timer_Minggu34">
+        <dc:Bounds x="2400" y="917" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Kuota" bpmnElement="Task_Kuota">
+        <dc:Bounds x="2490" y="715" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_PilihMK" bpmnElement="Task_PilihMK">
+        <dc:Bounds x="2490" y="895" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_ValidasiMK" bpmnElement="Task_ValidasiMK">
+        <dc:Bounds x="2690" y="480" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Gw_MKValid" bpmnElement="Gw_MKValid">
+        <dc:Bounds x="2885" y="495" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Pembekalan" bpmnElement="Task_Pembekalan">
+        <dc:Bounds x="2840" y="895" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_CatatRiwayat" bpmnElement="Task_CatatRiwayat">
+        <dc:Bounds x="3030" y="480" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Task_Bertugas" bpmnElement="Task_Bertugas">
+        <dc:Bounds x="3030" y="895" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_End_Bertugas" bpmnElement="End_Bertugas">
+        <dc:Bounds x="3230" y="917" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_SF_01" bpmnElement="SF_01">
+        <di:waypoint x="146" y="130"/>
+        <di:waypoint x="200" y="130"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_02" bpmnElement="SF_02">
+        <di:waypoint x="270" y="170"/>
+        <di:waypoint x="270" y="285"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_03" bpmnElement="SF_03">
+        <di:waypoint x="270" y="365"/>
+        <di:waypoint x="270" y="480"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_04" bpmnElement="SF_04">
+        <di:waypoint x="340" y="520"/>
+        <di:waypoint x="410" y="520"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_05" bpmnElement="SF_05">
+        <di:waypoint x="435" y="545"/>
+        <di:waypoint x="435" y="575"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_06" bpmnElement="SF_06">
+        <di:waypoint x="505" y="610"/>
+        <di:waypoint x="530" y="610"/>
+        <di:waypoint x="530" y="325"/>
+        <di:waypoint x="460" y="325"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_07" bpmnElement="SF_07">
+        <di:waypoint x="410" y="325"/>
+        <di:waypoint x="340" y="325"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_08" bpmnElement="SF_08">
+        <di:waypoint x="435" y="300"/>
+        <di:waypoint x="435" y="266"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_09" bpmnElement="SF_09">
+        <di:waypoint x="460" y="520"/>
+        <di:waypoint x="560" y="520"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_10" bpmnElement="SF_10">
+        <di:waypoint x="710" y="520"/>
+        <di:waypoint x="740" y="520"/>
+        <di:waypoint x="740" y="325"/>
+        <di:waypoint x="770" y="325"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_11" bpmnElement="SF_11">
+        <di:waypoint x="795" y="350"/>
+        <di:waypoint x="795" y="390"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_12" bpmnElement="SF_12">
+        <di:waypoint x="820" y="325"/>
+        <di:waypoint x="880" y="325"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_13" bpmnElement="SF_13">
+        <di:waypoint x="950" y="285"/>
+        <di:waypoint x="950" y="170"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_14" bpmnElement="SF_14">
+        <di:waypoint x="1020" y="130"/>
+        <di:waypoint x="1050" y="130"/>
+        <di:waypoint x="1050" y="325"/>
+        <di:waypoint x="1080" y="325"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_15" bpmnElement="SF_15">
+        <di:waypoint x="1105" y="350"/>
+        <di:waypoint x="1105" y="390"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_16" bpmnElement="SF_16">
+        <di:waypoint x="1130" y="325"/>
+        <di:waypoint x="1190" y="325"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_17" bpmnElement="SF_17">
+        <di:waypoint x="1260" y="285"/>
+        <di:waypoint x="1260" y="170"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_18" bpmnElement="SF_18">
+        <di:waypoint x="1330" y="130"/>
+        <di:waypoint x="1360" y="130"/>
+        <di:waypoint x="1360" y="325"/>
+        <di:waypoint x="1390" y="325"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_19" bpmnElement="SF_19">
+        <di:waypoint x="1415" y="350"/>
+        <di:waypoint x="1415" y="390"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_20" bpmnElement="SF_20">
+        <di:waypoint x="1440" y="325"/>
+        <di:waypoint x="1500" y="325"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_21" bpmnElement="SF_21">
+        <di:waypoint x="1570" y="285"/>
+        <di:waypoint x="1570" y="170"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_22" bpmnElement="SF_22">
+        <di:waypoint x="1640" y="130"/>
+        <di:waypoint x="1670" y="130"/>
+        <di:waypoint x="1670" y="520"/>
+        <di:waypoint x="1700" y="520"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_23" bpmnElement="SF_23">
+        <di:waypoint x="1770" y="480"/>
+        <di:waypoint x="1770" y="170"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_24" bpmnElement="SF_24">
+        <di:waypoint x="1840" y="130"/>
+        <di:waypoint x="1900" y="130"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_25" bpmnElement="SF_25">
+        <di:waypoint x="1925" y="155"/>
+        <di:waypoint x="1925" y="172"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_26" bpmnElement="SF_26">
+        <di:waypoint x="1950" y="130"/>
+        <di:waypoint x="1980" y="130"/>
+        <di:waypoint x="1980" y="520"/>
+        <di:waypoint x="2010" y="520"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_27" bpmnElement="SF_27">
+        <di:waypoint x="2150" y="520"/>
+        <di:waypoint x="2175" y="520"/>
+        <di:waypoint x="2175" y="755"/>
+        <di:waypoint x="2200" y="755"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_28" bpmnElement="SF_28">
+        <di:waypoint x="2270" y="795"/>
+        <di:waypoint x="2270" y="895"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_29" bpmnElement="SF_29">
+        <di:waypoint x="2340" y="935"/>
+        <di:waypoint x="2400" y="935"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_30" bpmnElement="SF_30">
+        <di:waypoint x="2436" y="935"/>
+        <di:waypoint x="2460" y="935"/>
+        <di:waypoint x="2460" y="755"/>
+        <di:waypoint x="2490" y="755"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_31" bpmnElement="SF_31">
+        <di:waypoint x="2560" y="795"/>
+        <di:waypoint x="2560" y="895"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_32" bpmnElement="SF_32">
+        <di:waypoint x="2630" y="935"/>
+        <di:waypoint x="2660" y="935"/>
+        <di:waypoint x="2660" y="520"/>
+        <di:waypoint x="2690" y="520"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_33" bpmnElement="SF_33">
+        <di:waypoint x="2830" y="520"/>
+        <di:waypoint x="2885" y="520"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_34" bpmnElement="SF_34">
+        <di:waypoint x="2910" y="495"/>
+        <di:waypoint x="2910" y="465"/>
+        <di:waypoint x="2645" y="465"/>
+        <di:waypoint x="2645" y="915"/>
+        <di:waypoint x="2630" y="915"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_35" bpmnElement="SF_35">
+        <di:waypoint x="2910" y="545"/>
+        <di:waypoint x="2910" y="895"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_36" bpmnElement="SF_36">
+        <di:waypoint x="2980" y="935"/>
+        <di:waypoint x="3005" y="935"/>
+        <di:waypoint x="3005" y="520"/>
+        <di:waypoint x="3030" y="520"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_37" bpmnElement="SF_37">
+        <di:waypoint x="3100" y="560"/>
+        <di:waypoint x="3100" y="895"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_SF_38" bpmnElement="SF_38">
+        <di:waypoint x="3170" y="935"/>
+        <di:waypoint x="3230" y="935"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

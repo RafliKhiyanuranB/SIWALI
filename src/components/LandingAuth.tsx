@@ -1,0 +1,291 @@
+import React, { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import type { RecruitmentPeriod } from '../types';
+import { fetchActivePeriod, formatDateId } from '../api';
+import { homeRouteForRole, useAuth } from '../contexts/AuthContext';
+
+export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
+  initialMode = 'login',
+}) => {
+  const { signIn, signUp, profile } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+  const [activePeriod, setActivePeriod] = useState<RecruitmentPeriod | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [regForm, setRegForm] = useState({
+    nim: '',
+    full_name: '',
+    email: '',
+    password: '',
+    angkatan: '2025',
+    semester: '3',
+    ipk: '3.60',
+    phone: '',
+  });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
+
+  useEffect(() => {
+    fetchActivePeriod()
+      .then(setActivePeriod)
+      .catch(() => {});
+  }, []);
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setInfo('');
+    setLoading(true);
+    try {
+      await signIn(email, password);
+      const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+      navigate(from || homeRouteForRole(profile?.role), { replace: true });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleRegister(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    setInfo('');
+    setLoading(true);
+    try {
+      const res = await signUp({
+        nim: regForm.nim,
+        email: regForm.email,
+        password: regForm.password,
+        full_name: regForm.full_name,
+        angkatan: Number(regForm.angkatan),
+        semester: Number(regForm.semester),
+        ipk: Number(regForm.ipk),
+        phone: regForm.phone,
+      });
+      if (res.needsEmailConfirmation) {
+        setInfo(
+          'Akun berhasil dibuat. Silakan cek kotak masuk email Anda untuk konfirmasi sebelum masuk.'
+        );
+        setMode('login');
+        setEmail(regForm.email);
+      } else {
+        navigate('/portal', { replace: true });
+      }
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#fafaf8] px-4 py-10">
+      <div className="mx-auto max-w-md space-y-5">
+        <div className="flex items-center gap-3">
+          <img src="/utm-logo.png" alt="Logo UTM" className="h-10 w-10 object-contain" />
+          <div>
+            <h1 className="text-[17px] font-bold text-[#1A355B]">
+              SIWALI — Lab Teknik Informatika UTM
+            </h1>
+            <p className="text-[12.5px] text-[#6b7280]">
+              Sistem Pendaftaran, Seleksi & Penugasan Warga Lab dan Asisten
+            </p>
+          </div>
+        </div>
+
+        {activePeriod && (
+          <div className="panel px-4 py-3 text-[12.5px] text-[#374151]">
+            <div className="font-semibold text-[#111827]">{activePeriod.name}</div>
+            <div className="mt-0.5 text-[#6b7280]">
+              Batas daftar: {formatDateId(activePeriod.registration_end)} • Min. IPK{' '}
+              {activePeriod.min_ipk.toFixed(2)} • Min. Sem {activePeriod.min_semester}
+            </div>
+          </div>
+        )}
+
+        <div className="panel p-5">
+          <div className="mb-4 flex gap-2 border-b border-[#e5e7eb] pb-3 text-[13.5px] font-semibold">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setError('');
+                navigate('/masuk', { replace: true });
+              }}
+              className={`rounded-md px-3 py-1.5 ${
+                mode === 'login' ? 'bg-[#1A355B] text-white' : 'text-[#6b7280]'
+              }`}
+            >
+              Masuk
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('register');
+                setError('');
+                navigate('/daftar', { replace: true });
+              }}
+              className={`rounded-md px-3 py-1.5 ${
+                mode === 'register' ? 'bg-[#1A355B] text-white' : 'text-[#6b7280]'
+              }`}
+            >
+              Daftar Calon Pendaftar
+            </button>
+          </div>
+
+          {error && (
+            <div className="mb-3 rounded-md border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-[12.5px] text-[#b91c1c]">
+              {error}
+            </div>
+          )}
+
+          {info && (
+            <div className="mb-3 rounded-md border border-[#bbf7d0] bg-[#f0fdf4] px-3 py-2 text-[12.5px] text-[#166534]">
+              {info}
+            </div>
+          )}
+
+          {mode === 'login' ? (
+            <form onSubmit={handleLogin} className="space-y-3">
+              <div>
+                <label className="mb-1 block text-[12.5px] font-medium">Email</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nama@labti.utm.ac.id"
+                  className="w-full rounded-md border border-[#d1d5db] px-3 py-2 text-[13.5px] outline-none focus:border-[#1A355B]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[12.5px] font-medium">Kata Sandi</label>
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Masukkan kata sandi"
+                  className="w-full rounded-md border border-[#d1d5db] px-3 py-2 text-[13.5px] outline-none focus:border-[#1A355B]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full rounded-md bg-[#1A355B] py-2 text-[13.5px] font-semibold text-white hover:bg-[#142a48] disabled:opacity-60"
+              >
+                {loading ? 'Memproses...' : 'Masuk'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleRegister} className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium">NIM</label>
+                  <input
+                    type="text"
+                    required
+                    value={regForm.nim}
+                    onChange={(e) => setRegForm({ ...regForm, nim: e.target.value })}
+                    className="w-full rounded-md border border-[#d1d5db] px-2.5 py-1.5 text-[13px]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium">Angkatan</label>
+                  <input
+                    type="number"
+                    required
+                    value={regForm.angkatan}
+                    onChange={(e) => setRegForm({ ...regForm, angkatan: e.target.value })}
+                    className="w-full rounded-md border border-[#d1d5db] px-2.5 py-1.5 text-[13px]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-[12px] font-medium">Nama Lengkap</label>
+                <input
+                  type="text"
+                  required
+                  value={regForm.full_name}
+                  onChange={(e) => setRegForm({ ...regForm, full_name: e.target.value })}
+                  className="w-full rounded-md border border-[#d1d5db] px-2.5 py-1.5 text-[13px]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium">Semester</label>
+                  <input
+                    type="number"
+                    required
+                    value={regForm.semester}
+                    onChange={(e) => setRegForm({ ...regForm, semester: e.target.value })}
+                    className="w-full rounded-md border border-[#d1d5db] px-2.5 py-1.5 text-[13px]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium">IPK</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    value={regForm.ipk}
+                    onChange={(e) => setRegForm({ ...regForm, ipk: e.target.value })}
+                    className="w-full rounded-md border border-[#d1d5db] px-2.5 py-1.5 text-[13px]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-[12px] font-medium">Email</label>
+                <input
+                  type="email"
+                  required
+                  value={regForm.email}
+                  onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
+                  className="w-full rounded-md border border-[#d1d5db] px-2.5 py-1.5 text-[13px]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium">No. HP / WA</label>
+                  <input
+                    type="text"
+                    required
+                    value={regForm.phone}
+                    onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
+                    className="w-full rounded-md border border-[#d1d5db] px-2.5 py-1.5 text-[13px]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium">Kata Sandi</label>
+                  <input
+                    type="password"
+                    minLength={6}
+                    required
+                    value={regForm.password}
+                    onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
+                    className="w-full rounded-md border border-[#d1d5db] px-2.5 py-1.5 text-[13px]"
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full rounded-md bg-[#1A355B] py-2 text-[13.5px] font-semibold text-white hover:bg-[#142a48]"
+              >
+                {loading ? 'Mendaftar...' : 'Daftar & Masuk'}
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
