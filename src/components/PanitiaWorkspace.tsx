@@ -54,6 +54,7 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
     registration_end: '',
     min_ipk: '3.0',
     passing_score: '75',
+    group_channel_url: '',
   });
   const [showNewPeriod, setShowNewPeriod] = useState(false);
   const [newPeriodForm, setNewPeriodForm] = useState({
@@ -75,6 +76,7 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
         registration_end: res.period.registration_end.slice(0, 10),
         min_ipk: String(res.period.min_ipk),
         passing_score: String(res.period.passing_score),
+        group_channel_url: res.period.group_channel_url || '',
       });
       if (res.applications.length > 0 && !res.applications.some((a) => a.id === selectedAppId)) {
         setSelectedAppId(res.applications[0].id);
@@ -244,6 +246,7 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
         registration_end: new Date(`${periodForm.registration_end}T23:59:59`).toISOString(),
         min_ipk: parsedMinIpk,
         passing_score: parsedPassing,
+        group_channel_url: periodForm.group_channel_url.trim(),
       });
       setMessage({ tone: 'ok', text: 'Pengaturan periode diperbarui.' });
       await loadData();
@@ -816,6 +819,20 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
                     onChange={(e) =>
                       setPeriodForm({ ...periodForm, passing_score: e.target.value })
                     }
+                    className="w-full rounded-md border border-[#d1d5db] px-3 py-1.5"
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="mb-1 block text-[12px] font-medium">
+                    Tautan Grup Eksternal / WA (Opsional)
+                  </label>
+                  <input
+                    type="url"
+                    value={periodForm.group_channel_url}
+                    onChange={(e) =>
+                      setPeriodForm({ ...periodForm, group_channel_url: e.target.value })
+                    }
+                    placeholder="Kosongkan untuk pakai kanal info bawaan di portal, atau isi https://chat.whatsapp.com/..."
                     className="w-full rounded-md border border-[#d1d5db] px-3 py-1.5"
                   />
                 </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CheckCircle2, ExternalLink, Printer, Trash2, Upload } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ExternalLink, Printer, Trash2, Upload, Users } from 'lucide-react';
 import type {
   Application,
   AssistantSelection,
@@ -65,6 +65,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
   const [stage, setStage] = useState<number>(1);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [showGroupPanel, setShowGroupPanel] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'warn' | 'err'; text: string } | null>(null);
 
   const [formState, setFormState] = useState({
@@ -510,17 +511,61 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
               </p>
             </div>
             {app?.test_schedule && (
-              <a
-                href={app.test_schedule.channel}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 rounded-md border border-[#bfdbfe] bg-[#eff6ff] px-3 py-1.5 text-[12.5px] font-semibold text-[#1A355B]"
+              <button
+                type="button"
+                onClick={() => setShowGroupPanel((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#bfdbfe] bg-[#eff6ff] px-3 py-1.5 text-[12.5px] font-semibold text-[#1A355B] hover:bg-[#dbeafe]"
               >
+                <Users className="h-3.5 w-3.5" />
                 {app.test_schedule.group}
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${showGroupPanel ? 'rotate-180' : ''}`}
+                />
+              </button>
             )}
           </div>
+
+          {app?.test_schedule && showGroupPanel && (
+            <div className="space-y-2 rounded-md border border-[#bfdbfe] bg-[#f8fafc] p-4 text-[12.5px]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-bold text-[#1A355B]">
+                  Kanal Grup Otomatis: {app.test_schedule.group}
+                </div>
+                <span className="rounded-full bg-[#EAF7F1] px-2.5 py-0.5 text-[11px] font-semibold text-[#196F4B]">
+                  Terdaftar Otomatis (Task_NotifJadwal)
+                </span>
+              </div>
+              <p className="text-[#4b5563]">
+                Anda otomatis tergabung dalam <strong>{app.test_schedule.group}</strong> tanpa perlu menghubungi Contact Person. Seluruh pengumuman dan jadwal tes grup ini langsung terhubung di portal:
+              </p>
+              <ul className="list-disc space-y-1 pl-5 text-[#374151]">
+                <li>
+                  <strong>Hari 1 (Debugging & Live Code):</strong> {formatDateId(app.test_schedule.day1.date)} • {app.test_schedule.day1.time} ({app.test_schedule.day1.location}) — bawa laptop dan charger.
+                </li>
+                <li>
+                  <strong>Hari 2 (Simulasi Mengajar):</strong> {formatDateId(app.test_schedule.day2.date)} • {app.test_schedule.day2.time} ({app.test_schedule.day2.location}) — siapkan materi modul singkat.
+                </li>
+                <li>
+                  <strong>Hari 3 (Wawancara):</strong> {formatDateId(app.test_schedule.day3.date)} • {app.test_schedule.day3.time} ({app.test_schedule.day3.location}) — pantau notifikasi lonceng secara berkala.
+                </li>
+              </ul>
+              {app.test_schedule.channel &&
+                /^https?:\/\//i.test(app.test_schedule.channel) &&
+                !app.test_schedule.channel.includes('siwali.if.trunojoyo.ac.id') && (
+                  <div className="pt-1">
+                    <a
+                      href={app.test_schedule.channel}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded bg-[#1A355B] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#142a48]"
+                    >
+                      Buka Tautan Grup Eksternal
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                )}
+            </div>
+          )}
 
           {!app?.test_schedule ? (
             <p className="py-4 text-[13px] text-[#6b7280]">

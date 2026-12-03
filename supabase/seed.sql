@@ -174,7 +174,7 @@ BEGIN
   ) VALUES (
     'Rekrutmen Warga Lab & Asisten Gasal 2025/2026', '2025/2026', 'Gasal', 'CLOSED',
     now() - interval '160 days', now() - interval '140 days', 3.00, 3, 20, 75.00,
-    'Gelombang Gasal', 'https://siwali.if.trunojoyo.ac.id/kanal/gasal-2025',
+    'Gelombang Gasal', '',
     (current_date - 135), (current_date - 134), (current_date - 133),
     'Lab Pemrograman Dasar R.103', 'Ruang Seminar TI Lt. 2', 'Lab RPL R.201',
     v_doc_reqs, v_rubric, true,
@@ -191,7 +191,7 @@ BEGIN
   ) VALUES (
     'Rekrutmen Warga Lab & Asisten Genap 2026/2027', '2026/2027', 'Genap', 'OPEN',
     now() - interval '5 days', now() + interval '14 days', 3.00, 3, 24, 75.00,
-    'Kelompok Seleksi Genap', 'https://siwali.if.trunojoyo.ac.id/kanal/genap-2026',
+    'Kelompok Seleksi Genap', '',
     (current_date + 16), (current_date + 17), (current_date + 18),
     'Lab Pemrograman Dasar R.103 & Lab RPL R.201', 'Ruang Microteaching TI Lt. 2', 'Lab Komputasi Cerdas R.301',
     v_doc_reqs, v_rubric, true,
@@ -214,7 +214,7 @@ BEGIN
 
   v_yohanes_sched := jsonb_build_object(
     'group', 'Kelompok Seleksi Genap — Grup A',
-    'channel', 'https://siwali.if.trunojoyo.ac.id/kanal/genap-2026',
+    'channel', '',
     'day1', jsonb_build_object('date', (current_date + 16)::text, 'time', '08:30 - 10:30 WIB', 'location', 'Lab Pemrograman Dasar R.103'),
     'day2', jsonb_build_object('date', (current_date + 17)::text, 'time', '09:00 - 11:00 WIB', 'location', 'Ruang Microteaching TI Lt. 2'),
     'day3', jsonb_build_object('date', (current_date + 18)::text, 'time', '10:00 - 11:30 WIB', 'location', 'Lab Komputasi Cerdas R.301')

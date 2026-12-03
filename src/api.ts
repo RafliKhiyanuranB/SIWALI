@@ -578,6 +578,7 @@ export async function updatePeriodSettings(
     registration_end: string;
     min_ipk: number;
     passing_score: number;
+    group_channel_url?: string;
   }
 ) {
   const { error } = await supabase.from('recruitment_periods').update(updates).eq('id', periodId);
@@ -614,7 +615,7 @@ export async function createNewPeriod(params: {
       quota_target: 24,
       passing_score: 75,
       selection_group_prefix: 'Kelompok Seleksi',
-      group_channel_url: 'https://siwali.if.trunojoyo.ac.id/kanal/aktif',
+      group_channel_url: '',
       day1_date: d1,
       day2_date: d2,
       day3_date: d3,
