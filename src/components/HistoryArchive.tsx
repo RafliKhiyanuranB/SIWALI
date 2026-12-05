@@ -129,6 +129,12 @@ export const HistoryArchive: React.FC<HistoryArchiveProps> = ({ periods, labs })
                     Memuat...
                   </td>
                 </tr>
+              ) : records.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-6 text-center text-[#6b7280]">
+                    Tidak ada arsip SK atau riwayat penugasan yang cocok dengan kata kunci pencarian.
+                  </td>
+                </tr>
               ) : (
                 records.map((r) => (
                   <tr key={r.id}>

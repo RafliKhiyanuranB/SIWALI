@@ -21,7 +21,7 @@ interface AuthContextValue {
   loading: boolean;
   authNotice: string | null;
   clearAuthNotice: () => void;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<User | null>;
   signUp: (input: SignUpInput) => Promise<{ needsEmailConfirmation: boolean }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -33,6 +33,16 @@ export function homeRouteForRole(role?: UserRole | string | null): string {
   if (role === 'panitia') return '/panitia';
   if (role === 'pengurus') return '/pengurus';
   return '/portal';
+}
+
+export function canRoleAccessPath(role?: UserRole | string | null, pathname?: string | null): boolean {
+  if (!role || !pathname) return false;
+  if (pathname.startsWith('/panitia')) return role === 'panitia';
+  if (pathname.startsWith('/pengurus')) return role === 'pengurus';
+  if (pathname.startsWith('/riwayat')) return role === 'panitia' || role === 'pengurus';
+  if (pathname.startsWith('/portal')) return role === 'calon' || role === 'anggota';
+  if (pathname.startsWith('/to-be')) return true;
+  return false;
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -50,13 +60,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return errDesc || null;
   });
 
-  const loadClaimsAndProfile = useCallback(async () => {
+  const loadClaimsAndProfile = useCallback(async (): Promise<User | null> => {
     try {
       const { data, error } = await supabase.auth.getClaims();
       if (error || !data?.claims?.sub) {
         setClaims(null);
         setProfile(null);
-        return;
+        return null;
       }
 
       const verifiedClaims = data.claims;
@@ -70,9 +80,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (profErr) {
         setProfile(null);
-        return;
+        return null;
       }
-      setProfile(prof as User | null);
+      const typedProf = (prof as User | null) ?? null;
+      setProfile(typedProf);
+      return typedProf;
     } finally {
       setLoading(false);
     }
@@ -90,13 +102,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [loadClaimsAndProfile]);
 
-  async function signIn(email: string, password: string) {
+  async function signIn(email: string, password: string): Promise<User | null> {
     const { error } = await supabase.auth.signInWithPassword({
       email: email.trim().toLowerCase(),
       password,
     });
     if (error) throw error;
-    await loadClaimsAndProfile();
+    return await loadClaimsAndProfile();
   }
 
   async function signUp(input: SignUpInput) {
@@ -116,6 +128,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       },
     });
     if (error) throw error;
+    // Supabase returns an empty identities array when email is already registered (anti-enumeration mode)
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new Error('Email sudah terdaftar. Silakan masuk melalui tab Masuk.');
+    }
     await loadClaimsAndProfile();
     return { needsEmailConfirmation: !data.session };
   }
@@ -138,7 +154,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signIn,
         signUp,
         signOut,
-        refreshProfile: loadClaimsAndProfile,
+        refreshProfile: async () => {
+          await loadClaimsAndProfile();
+        },
       }}
     >
       {children}

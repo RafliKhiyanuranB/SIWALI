@@ -344,7 +344,14 @@ export async function submitApplicationWithStorage(params: {
 }) {
   const { userId, period, existingApp, form, files } = params;
 
-  // Pre-validate selected file formats and sizes before mutating application state
+  if (form.ipk < period.min_ipk) {
+    throw new Error(`IPK (${form.ipk.toFixed(2)}) di bawah syarat minimal periode (${period.min_ipk.toFixed(2)}).`);
+  }
+  if (form.semester < period.min_semester) {
+    throw new Error(`Semester (${form.semester}) di bawah syarat minimal periode (Semester ${period.min_semester}).`);
+  }
+
+  // Pre-validate selected file formats and sizes before uploading or mutating database state
   for (const reqDoc of period.document_requirements) {
     const file = files[reqDoc.key];
     if (!file) continue;
@@ -362,96 +369,51 @@ export async function submitApplicationWithStorage(params: {
     }
   }
 
-  let appId: number;
-  if (existingApp) {
-    const { data, error } = await supabase
-      .from('applications')
-      .update({
-        nim: form.nim,
-        full_name: form.full_name,
-        email: form.email,
-        phone: form.phone,
-        angkatan: form.angkatan,
-        semester: form.semester,
-        ipk: form.ipk,
-        preferred_lab_id: form.preferred_lab_id,
-        motivation: form.motivation,
-        revision_count: existingApp.revision_count + 1,
-        bpmn_state: 'MENUNGGU_VALIDASI',
-      })
-      .eq('id', existingApp.id)
-      .select('id')
-      .single();
-    if (error) throw error;
-    appId = data.id;
-  } else {
-    const { data, error } = await supabase
-      .from('applications')
-      .insert({
-        period_id: period.id,
-        user_id: userId,
-        nim: form.nim,
-        full_name: form.full_name,
-        email: form.email,
-        phone: form.phone,
-        angkatan: form.angkatan,
-        semester: form.semester,
-        ipk: form.ipk,
-        preferred_lab_id: form.preferred_lab_id,
-        motivation: form.motivation,
-        bpmn_state: 'MENUNGGU_VALIDASI',
-      })
-      .select('id')
-      .single();
-    if (error) throw error;
-    appId = data.id;
-  }
+  // Upload any newly selected files to private Supabase Storage first
+  const uploadedDocs: Array<{
+    doc_key: string;
+    doc_label: string;
+    original_filename: string;
+    storage_path: string;
+    mime_type: string;
+    size_bytes: number;
+  }> = [];
 
-  // Sync profile academic details (never touches role)
-  const { error: profErr } = await supabase
-    .from('profiles')
-    .update({
-      full_name: form.full_name,
-      phone: form.phone,
-      angkatan: form.angkatan,
-      semester: form.semester,
-      ipk: form.ipk,
-    })
-    .eq('id', userId);
-  if (profErr) throw profErr;
-
-  // Upload any selected files to private Supabase Storage bucket
+  const folderSegment = existingApp ? String(existingApp.id) : `period_${period.id}`;
   for (const reqDoc of period.document_requirements) {
     const file = files[reqDoc.key];
     if (!file) continue;
     const ext = file.name.split('.').pop()?.toLowerCase() || 'pdf';
-    const storagePath = `${userId}/${appId}/${reqDoc.key}.${ext}`;
+    const storagePath = `${userId}/${folderSegment}/${reqDoc.key}.${ext}`;
 
     const { error: upErr } = await supabase.storage
       .from(STORAGE_BUCKET)
       .upload(storagePath, file, { upsert: true, contentType: file.type || 'application/pdf' });
     if (upErr) throw upErr;
 
-    const { error: docErr } = await supabase.from('application_documents').upsert(
-      {
-        application_id: appId,
-        user_id: userId,
-        doc_key: reqDoc.key,
-        doc_label: reqDoc.label,
-        original_filename: file.name,
-        storage_path: storagePath,
-        mime_type: file.type || 'application/pdf',
-        size_bytes: file.size,
-        uploaded_at: new Date().toISOString(),
-      },
-      { onConflict: 'application_id,doc_key' }
-    );
-    if (docErr) throw docErr;
+    uploadedDocs.push({
+      doc_key: reqDoc.key,
+      doc_label: reqDoc.label,
+      original_filename: file.name,
+      storage_path: storagePath,
+      mime_type: file.type || 'application/pdf',
+      size_bytes: file.size,
+    });
   }
 
-  // Trigger automated BPMN validation & scheduling RPC
-  const { data: outcome, error: rpcErr } = await supabase.rpc('evaluate_application_documents', {
-    p_application_id: appId,
+  // Single atomic Postgres RPC: saves form + doc metadata + evaluates BPMN rules in one transaction
+  const { data: outcome, error: rpcErr } = await supabase.rpc('submit_application_and_evaluate', {
+    p_period_id: period.id,
+    p_nim: form.nim,
+    p_full_name: form.full_name,
+    p_email: form.email,
+    p_phone: form.phone,
+    p_angkatan: form.angkatan,
+    p_semester: form.semester,
+    p_ipk: form.ipk,
+    p_preferred_lab_id: form.preferred_lab_id,
+    p_motivation: form.motivation,
+    p_docs: uploadedDocs as unknown as Json,
   });
   if (rpcErr) throw rpcErr;
 

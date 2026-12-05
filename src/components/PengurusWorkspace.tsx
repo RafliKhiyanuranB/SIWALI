@@ -231,11 +231,19 @@ export const PengurusWorkspace: React.FC<PengurusWorkspaceProps> = ({
     }
   }
 
-  async function handleDeleteSchedule(scheduleId: number) {
+  async function handleDeleteSchedule(schedule: CourseSchedule) {
+    const ok = window.confirm(
+      `Hapus kuota mata kuliah ${schedule.course_code} — ${schedule.course_name} (${schedule.class_name})?`
+    );
+    if (!ok) return;
     setBusy(true);
     setMessage(null);
     try {
-      await deleteCourseSchedule(scheduleId);
+      await deleteCourseSchedule(schedule.id);
+      setMessage({
+        tone: 'ok',
+        text: `Jadwal ${schedule.course_code} (${schedule.class_name}) berhasil dihapus.`,
+      });
       await loadAll();
     } catch (err) {
       setMessage({ tone: 'err', text: (err as Error).message });
@@ -318,7 +326,10 @@ export const PengurusWorkspace: React.FC<PengurusWorkspaceProps> = ({
 
       <div className="flex flex-wrap gap-1.5">
         <button
-          onClick={() => setTab('homebase')}
+          onClick={() => {
+            setTab('homebase');
+            setMessage(null);
+          }}
           className={`rounded-md border px-3 py-1.5 text-[12.5px] font-semibold ${
             tab === 'homebase'
               ? 'border-[#1A355B] bg-[#1A355B] text-white'
@@ -328,7 +339,10 @@ export const PengurusWorkspace: React.FC<PengurusWorkspaceProps> = ({
           Homebase & Pembekalan ({members.length})
         </button>
         <button
-          onClick={() => setTab('schedules')}
+          onClick={() => {
+            setTab('schedules');
+            setMessage(null);
+          }}
           className={`rounded-md border px-3 py-1.5 text-[12.5px] font-semibold ${
             tab === 'schedules'
               ? 'border-[#1A355B] bg-[#1A355B] text-white'
@@ -338,7 +352,10 @@ export const PengurusWorkspace: React.FC<PengurusWorkspaceProps> = ({
           Kuota & Jadwal MK ({schedules.length})
         </button>
         <button
-          onClick={() => setTab('escalations')}
+          onClick={() => {
+            setTab('escalations');
+            setMessage(null);
+          }}
           className={`rounded-md border px-3 py-1.5 text-[12.5px] font-semibold ${
             tab === 'escalations'
               ? 'border-[#1A355B] bg-[#1A355B] text-white'
@@ -351,13 +368,21 @@ export const PengurusWorkspace: React.FC<PengurusWorkspaceProps> = ({
 
       {message && (
         <div
-          className={`rounded-md border px-4 py-2.5 text-[13px] ${
+          className={`flex items-start justify-between gap-3 rounded-md border px-4 py-2.5 text-[13px] ${
             message.tone === 'ok'
               ? 'border-[#bbf7d0] bg-[#f0fdf4] text-[#166534]'
               : 'border-[#fecaca] bg-[#fef2f2] text-[#991b1b]'
           }`}
         >
-          {message.text}
+          <span>{message.text}</span>
+          <button
+            type="button"
+            onClick={() => setMessage(null)}
+            className="shrink-0 opacity-70 hover:opacity-100"
+            aria-label="Tutup pesan"
+          >
+            ×
+          </button>
         </div>
       )}
 
@@ -570,8 +595,9 @@ export const PengurusWorkspace: React.FC<PengurusWorkspaceProps> = ({
                           {s.filled === 0 && (
                             <button
                               type="button"
-                              onClick={() => handleDeleteSchedule(s.id)}
+                              onClick={() => handleDeleteSchedule(s)}
                               className="p-1 text-[#6b7280] hover:text-[#b91c1c]"
+                              title="Hapus jadwal mata kuliah"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>

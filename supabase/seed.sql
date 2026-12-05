@@ -195,8 +195,8 @@ BEGIN
     (current_date + 16), (current_date + 17), (current_date + 18),
     'Lab Pemrograman Dasar R.103 & Lab RPL R.201', 'Ruang Microteaching TI Lt. 2', 'Lab Komputasi Cerdas R.301',
     v_doc_reqs, v_rubric, true,
-    'Sabtu, ' || to_char(current_date + 21, 'DD Mon YYYY') || ' • 09:00 WIB', 'Aula Gedung Lab TI UTM',
-    'Sabtu, ' || to_char(current_date + 28, 'DD Mon YYYY') || ' • 09:30 WIB', 'Lab Rekayasa Perangkat Lunak R.201', v_panitia
+    'Sabtu, ' || to_char((date_trunc('week', current_date + 21)::date + 5), 'DD') || ' ' || (ARRAY['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'])[extract(month FROM (date_trunc('week', current_date + 21)::date + 5))::int] || ' ' || to_char((date_trunc('week', current_date + 21)::date + 5), 'YYYY') || ' • 09:00 WIB', 'Aula Gedung Lab TI UTM',
+    'Sabtu, ' || to_char((date_trunc('week', current_date + 28)::date + 5), 'DD') || ' ' || (ARRAY['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'])[extract(month FROM (date_trunc('week', current_date + 28)::date + 5))::int] || ' ' || to_char((date_trunc('week', current_date + 28)::date + 5), 'YYYY') || ' • 09:30 WIB', 'Lab Rekayasa Perangkat Lunak R.201', v_panitia
   ) RETURNING id INTO v_active_period;
 
   -- 5. Course Schedules (Minggu 3-4)

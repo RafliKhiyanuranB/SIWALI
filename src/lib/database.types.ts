@@ -929,6 +929,22 @@ export type Database = {
         Returns: Json
       }
       run_auto_rekap: { Args: { p_period_id: number }; Returns: Json }
+      submit_application_and_evaluate: {
+        Args: {
+          p_angkatan: number
+          p_docs?: Json
+          p_email: string
+          p_full_name: string
+          p_ipk: number
+          p_motivation: string
+          p_nim: string
+          p_period_id: number
+          p_phone: string
+          p_preferred_lab_id: number | null
+          p_semester: number
+        }
+        Returns: Json
+      }
       submit_day_assessment: {
         Args: {
           p_application_id: number

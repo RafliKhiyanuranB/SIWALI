@@ -52,7 +52,6 @@ export const TopNav: React.FC<TopNavProps> = ({
       : user.role === 'pengurus'
       ? [
           { to: '/pengurus', label: 'Pengurus Lab' },
-          { to: '/panitia', label: 'Panitia Rekrutmen' },
           { to: '/riwayat', label: 'Riwayat Asisten' },
           { to: '/to-be', label: 'Model To-Be & KPI' },
         ]

@@ -374,7 +374,10 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
         ].map((t) => (
           <button
             key={t.id}
-            onClick={() => setTab(t.id)}
+            onClick={() => {
+              setTab(t.id);
+              setMessage(null);
+            }}
             className={`rounded-md border px-3 py-1.5 text-[12.5px] font-semibold ${
               tab === t.id
                 ? 'border-[#1A355B] bg-[#1A355B] text-white'
@@ -388,7 +391,7 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
 
       {message && (
         <div
-          className={`rounded-md border px-4 py-2.5 text-[13px] ${
+          className={`flex items-start justify-between gap-3 rounded-md border px-4 py-2.5 text-[13px] ${
             message.tone === 'ok'
               ? 'border-[#bbf7d0] bg-[#f0fdf4] text-[#166534]'
               : message.tone === 'warn'
@@ -396,7 +399,15 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
               : 'border-[#fecaca] bg-[#fef2f2] text-[#991b1b]'
           }`}
         >
-          {message.text}
+          <span>{message.text}</span>
+          <button
+            type="button"
+            onClick={() => setMessage(null)}
+            className="shrink-0 opacity-70 hover:opacity-100"
+            aria-label="Tutup pesan"
+          >
+            ×
+          </button>
         </div>
       )}
 
@@ -461,14 +472,20 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
                           {selectedApp.nim} • {selectedApp.email}
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => handleRevalidate(selectedApp.id)}
-                        className="rounded border border-[#d1d5db] px-2.5 py-1 text-[11.5px] font-semibold text-[#1A355B] hover:bg-[#f9fafb]"
-                      >
-                        Validasi Ulang
-                      </button>
+                      {selectedApp.day1_attended === null &&
+                        selectedApp.final_decision === 'PENDING' &&
+                        ['DRAFT', 'MENUNGGU_VALIDASI', 'PERLU_REVISI', 'GUGUR_BERKAS', 'LOLOS_BERKAS'].includes(
+                          selectedApp.bpmn_state
+                        ) && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => handleRevalidate(selectedApp.id)}
+                            className="rounded border border-[#d1d5db] px-2.5 py-1 text-[11.5px] font-semibold text-[#1A355B] hover:bg-[#f9fafb]"
+                          >
+                            Validasi Ulang
+                          </button>
+                        )}
                     </div>
                     <p className="text-[12.5px] text-[#4b5563]">{selectedApp.motivation}</p>
                     <div className="divide-y divide-[#f3f4f6] rounded border border-[#e5e7eb]">

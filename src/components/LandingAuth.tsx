@@ -2,12 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { RecruitmentPeriod } from '../types';
 import { checkNimRegistered, fetchActivePeriod, formatDateId, parseDecimalInput } from '../api';
-import { homeRouteForRole, useAuth } from '../contexts/AuthContext';
+import { canRoleAccessPath, homeRouteForRole, useAuth } from '../contexts/AuthContext';
 
 export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
   initialMode = 'login',
 }) => {
-  const { signIn, signUp, profile, authNotice, clearAuthNotice } = useAuth();
+  const { signIn, signUp, authNotice, clearAuthNotice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
@@ -45,9 +45,13 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
     clearAuthNotice();
     setLoading(true);
     try {
-      await signIn(email, password);
-      const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
-      navigate(from || homeRouteForRole(profile?.role), { replace: true });
+      const loggedInProfile = await signIn(email, password);
+      const rawFrom = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+      const target =
+        rawFrom && canRoleAccessPath(loggedInProfile?.role, rawFrom)
+          ? rawFrom
+          : homeRouteForRole(loggedInProfile?.role);
+      navigate(target, { replace: true });
     } catch (err) {
       const raw = (err as Error).message || '';
       const lower = raw.toLowerCase();
@@ -74,6 +78,8 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
     const cleanNim = regForm.nim.trim();
     const parsedIpk = parseDecimalInput(regForm.ipk);
     const parsedSemester = Number(regForm.semester);
+    const minIpk = activePeriod?.min_ipk ?? 3.0;
+    const minSem = activePeriod?.min_semester ?? 3;
     if (!cleanNim) {
       setError('NIM wajib diisi.');
       return;
@@ -82,8 +88,16 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
       setError('IPK harus berupa angka di antara 0.00 sampai 4.00.');
       return;
     }
+    if (parsedIpk < minIpk) {
+      setError(`IPK (${parsedIpk.toFixed(2)}) belum memenuhi syarat minimal periode (${minIpk.toFixed(2)}).`);
+      return;
+    }
     if (Number.isNaN(parsedSemester) || parsedSemester < 1 || parsedSemester > 14) {
       setError('Semester harus berada di antara 1 sampai 14.');
+      return;
+    }
+    if (parsedSemester < minSem) {
+      setError(`Semester (${parsedSemester}) belum memenuhi syarat minimal periode (Semester ${minSem}).`);
       return;
     }
 
@@ -120,10 +134,10 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
       const rawMsg = (err as Error).message || '';
       const lower = rawMsg.toLowerCase();
       if (lower.includes('database error saving new user')) {
-        const msg = `NIM ${cleanNim} sudah terdaftar atau data pendaftaran tidak valid.`;
+        const msg = `Pendaftaran ditolak: NIM ${cleanNim} sudah terdaftar atau data tidak memenuhi syarat minimal periode (Min. IPK ${minIpk.toFixed(2)}, Min. Sem ${minSem}).`;
         setError(msg);
         window.alert(msg);
-      } else if (lower.includes('already registered')) {
+      } else if (lower.includes('already registered') || lower.includes('email sudah terdaftar')) {
         setError('Email sudah terdaftar. Silakan masuk melalui tab Masuk.');
       } else if (lower.includes('password should be at least')) {
         setError('Kata sandi minimal terdiri dari 6 karakter.');
@@ -275,7 +289,7 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
                   <label className="mb-1 block text-[12px] font-medium">Semester</label>
                   <input
                     type="number"
-                    min={1}
+                    min={activePeriod?.min_semester ?? 3}
                     max={14}
                     required
                     value={regForm.semester}

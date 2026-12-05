@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import type { Lab, NotificationItem, RecruitmentPeriod } from './types';
 import {
   fetchActivePeriod,
@@ -23,6 +23,7 @@ const AuthenticatedShell: React.FC<{ children: (ctx: ShellContext) => React.Reac
   children,
 }) => {
   const { profile, userId, signOut, refreshProfile } = useAuth();
+  const navigate = useNavigate();
   const [labs, setLabs] = useState<Lab[]>([]);
   const [periods, setPeriods] = useState<RecruitmentPeriod[]>([]);
   const [activePeriodId, setActivePeriodId] = useState<number | null>(null);
@@ -71,7 +72,10 @@ const AuthenticatedShell: React.FC<{ children: (ctx: ShellContext) => React.Reac
           if (userId) await markNotificationRead(id, userId);
           await refreshShell();
         }}
-        onLogout={signOut}
+        onLogout={async () => {
+          navigate('/', { replace: true, state: null });
+          await signOut();
+        }}
       />
       <main className="pb-10">
         {children({
@@ -134,9 +138,11 @@ export function App() {
             path="/portal"
             element={
               <ProtectedRoute>
-                <AuthenticatedShell>
-                  {(ctx) => <PortalRouteContent refreshShell={ctx.refreshShell} />}
-                </AuthenticatedShell>
+                <RoleRoute allowedRoles={['calon', 'anggota']}>
+                  <AuthenticatedShell>
+                    {(ctx) => <PortalRouteContent refreshShell={ctx.refreshShell} />}
+                  </AuthenticatedShell>
+                </RoleRoute>
               </ProtectedRoute>
             }
           />
@@ -145,7 +151,7 @@ export function App() {
             path="/panitia"
             element={
               <ProtectedRoute>
-                <RoleRoute allowedRoles={['panitia', 'pengurus']}>
+                <RoleRoute allowedRoles={['panitia']}>
                   <AuthenticatedShell>
                     {(ctx) => (
                       <PanitiaWorkspace
@@ -165,7 +171,7 @@ export function App() {
             path="/pengurus"
             element={
               <ProtectedRoute>
-                <RoleRoute allowedRoles={['pengurus', 'panitia']}>
+                <RoleRoute allowedRoles={['pengurus']}>
                   <AuthenticatedShell>
                     {(ctx) => (
                       <PengurusWorkspace

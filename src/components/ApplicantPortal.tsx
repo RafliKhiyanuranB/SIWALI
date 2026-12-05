@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { CheckCircle2, ChevronDown, ExternalLink, Printer, Trash2, Upload, Users } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { CheckCircle2, ChevronDown, ExternalLink, Printer, Trash2, Upload, Users, X } from 'lucide-react';
 import type {
   Application,
   AssistantSelection,
@@ -13,7 +13,6 @@ import type {
 import {
   STATE_META,
   badgeClasses,
-  completePembekalanRpc,
   confirmMeetupRpc,
   dropCourseSelection,
   fetchPortalData,
@@ -67,6 +66,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
   const [submitting, setSubmitting] = useState(false);
   const [showGroupPanel, setShowGroupPanel] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'warn' | 'err'; text: string } | null>(null);
+  const messageRef = useRef<HTMLDivElement>(null);
 
   const [formState, setFormState] = useState({
     nim: user.nim || '',
@@ -129,8 +129,22 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
       setMessage({ tone: 'err', text: 'IPK harus berada di antara 0.00 sampai 4.00.' });
       return;
     }
+    if (parsedIpk < data.period.min_ipk) {
+      setMessage({
+        tone: 'err',
+        text: `IPK (${parsedIpk.toFixed(2)}) belum memenuhi syarat minimal periode (${data.period.min_ipk.toFixed(2)}).`,
+      });
+      return;
+    }
     if (Number.isNaN(parsedSem) || parsedSem < 1 || parsedSem > 14) {
       setMessage({ tone: 'err', text: 'Semester harus berada di antara 1 sampai 14.' });
+      return;
+    }
+    if (parsedSem < data.period.min_semester) {
+      setMessage({
+        tone: 'err',
+        text: `Semester (${parsedSem}) belum memenuhi syarat minimal periode (Semester ${data.period.min_semester}).`,
+      });
       return;
     }
     setSubmitting(true);
@@ -217,27 +231,19 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
     }
   }
 
-  async function handleDropMk(selectionId: number) {
-    setSubmitting(true);
-    try {
-      await dropCourseSelection(selectionId);
-      await loadPortal(true);
-    } catch (err) {
-      setMessage({ tone: 'err', text: (err as Error).message });
-    } finally {
-      setSubmitting(false);
+  async function handleDropMk(selection: AssistantSelection) {
+    if (
+      !window.confirm(
+        `Batalkan pilihan MK ${selection.course_code} — ${selection.course_name} (${selection.class_name})?`
+      )
+    ) {
+      return;
     }
-  }
-
-  async function handleCompletePembekalan(selectionId: number) {
     setSubmitting(true);
     setMessage(null);
     try {
-      const hist = await completePembekalanRpc(selectionId);
-      setMessage({
-        tone: 'ok',
-        text: `Pembekalan selesai. SK ${hist.sk_number} dicatat otomatis ke database Supabase.`,
-      });
+      await dropCourseSelection(selection.id);
+      setMessage({ tone: 'ok', text: `Pilihan ${selection.course_code} (${selection.class_name}) dibatalkan.` });
       await loadPortal(true);
       await onRefreshShell();
     } catch (err) {
@@ -289,7 +295,10 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
           <button
             key={st.id}
             type="button"
-            onClick={() => setStage(st.id)}
+            onClick={() => {
+              setStage(st.id);
+              setMessage(null);
+            }}
             className={`rounded-lg border px-3 py-2 text-left text-[12.5px] font-semibold transition-colors ${
               stage === st.id
                 ? 'border-[#1A355B] bg-[#1A355B] text-white'
@@ -303,7 +312,8 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
 
       {message && (
         <div
-          className={`rounded-lg border px-4 py-2.5 text-[13px] ${
+          ref={messageRef}
+          className={`flex items-start justify-between gap-3 rounded-lg border px-4 py-2.5 text-[13px] ${
             message.tone === 'ok'
               ? 'border-[#bbf7d0] bg-[#f0fdf4] text-[#166534]'
               : message.tone === 'warn'
@@ -311,7 +321,15 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
               : 'border-[#fecaca] bg-[#fef2f2] text-[#991b1b]'
           }`}
         >
-          {message.text}
+          <span>{message.text}</span>
+          <button
+            type="button"
+            onClick={() => setMessage(null)}
+            className="shrink-0 opacity-70 hover:opacity-100"
+            aria-label="Tutup pesan"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
       )}
 
@@ -482,18 +500,41 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
           </div>
 
           {canEditDocs && (
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={submitting}
-                className="rounded-md bg-[#1A355B] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#142a48] disabled:opacity-60"
-              >
-                {submitting
-                  ? 'Mengunggah & Memvalidasi...'
-                  : app
-                  ? 'Kirim Revisi & Validasi Ulang'
-                  : 'Kirim & Validasi Otomatis'}
-              </button>
+            <div className="space-y-3">
+              {message && (
+                <div
+                  className={`flex items-start justify-between gap-3 rounded-lg border px-4 py-2.5 text-[13px] ${
+                    message.tone === 'ok'
+                      ? 'border-[#bbf7d0] bg-[#f0fdf4] text-[#166534]'
+                      : message.tone === 'warn'
+                      ? 'border-[#fde68a] bg-[#fffbeb] text-[#92400e]'
+                      : 'border-[#fecaca] bg-[#fef2f2] text-[#991b1b]'
+                  }`}
+                >
+                  <span>{message.text}</span>
+                  <button
+                    type="button"
+                    onClick={() => setMessage(null)}
+                    className="shrink-0 opacity-70 hover:opacity-100"
+                    aria-label="Tutup pesan"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="rounded-md bg-[#1A355B] px-4 py-2 text-[13px] font-semibold text-white hover:bg-[#142a48] disabled:opacity-60"
+                >
+                  {submitting
+                    ? 'Mengunggah & Memvalidasi...'
+                    : app
+                    ? 'Kirim Revisi & Validasi Ulang'
+                    : 'Kirim & Validasi Otomatis'}
+                </button>
+              </div>
             </div>
           )}
         </form>
@@ -591,6 +632,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
                       att: app.day1_attended,
                       score: app.day1_score,
                       notes: app.day1_notes,
+                      stopped: false,
                     },
                     {
                       name: 'Hari 2: Simulasi Mengajar',
@@ -598,6 +640,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
                       att: app.day2_attended,
                       score: app.day2_score,
                       notes: app.day2_notes,
+                      stopped: app.day1_attended === false || app.final_decision === 'TIDAK_LOLOS',
                     },
                     {
                       name: 'Hari 3: Wawancara',
@@ -605,6 +648,10 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
                       att: app.day3_attended,
                       score: app.day3_score,
                       notes: app.day3_notes,
+                      stopped:
+                        app.day1_attended === false ||
+                        app.day2_attended === false ||
+                        app.final_decision === 'TIDAK_LOLOS',
                     },
                   ].map((r, i) => (
                     <tr key={i}>
@@ -618,6 +665,8 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
                           ? `Hadir (${r.score})`
                           : r.att === false
                           ? 'Tidak Hadir (Gugur)'
+                          : r.stopped
+                          ? 'Tidak Lanjut (Gugur)'
                           : 'Menunggu'}
                       </td>
                       <td className="py-2.5 pl-3 text-[12px] text-[#6b7280]">{r.notes || '-'}</td>
@@ -732,9 +781,17 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
               </span>
             </div>
 
-            {app?.final_decision !== 'LOLOS' ? (
+            {!app || app.final_decision !== 'LOLOS' ? (
               <p className="text-[13px] text-[#6b7280]">
                 Tahap ini hanya tersedia bagi Anggota Aktif yang telah lolos seleksi Warga Lab.
+              </p>
+            ) : !app.assigned_homebase_lab_id ? (
+              <p className="text-[13px] text-[#92400e]">
+                Menunggu penetapan Homebase Lab oleh Pengurus Lab sebelum dapat memilih MK.
+              </p>
+            ) : !app.meetup_confirmed ? (
+              <p className="text-[13px] text-[#92400e]">
+                Konfirmasi kehadiran Meet Up pada Tahap 3 terlebih dahulu sebelum memilih MK.
               </p>
             ) : !period?.mk_selection_open ? (
               <p className="text-[13px] text-[#92400e]">
@@ -849,17 +906,12 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
                           <span className="font-semibold text-[#166534]">Aktif Bertugas</span>
                         ) : (
                           <>
+                            <span className="rounded border border-[#fde68a] bg-[#fffbeb] px-2 py-0.5 text-[11.5px] font-semibold text-[#92400e]">
+                              Menunggu Pengesahan Pengurus
+                            </span>
                             <button
                               type="button"
-                              disabled={submitting}
-                              onClick={() => handleCompletePembekalan(sel.id)}
-                              className="rounded bg-[#166534] px-3 py-1 text-[12px] font-semibold text-white hover:bg-[#14532d]"
-                            >
-                              Selesai Pembekalan & Catat SK
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDropMk(sel.id)}
+                              onClick={() => handleDropMk(sel)}
                               className="p-1 text-[#6b7280] hover:text-[#b91c1c]"
                               title="Batalkan"
                             >
