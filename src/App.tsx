@@ -31,17 +31,21 @@ const AuthenticatedShell: React.FC<{ children: (ctx: ShellContext) => React.Reac
 
   const refreshShell = useCallback(async () => {
     if (!userId) return;
-    const [allLabs, allPeriods, activeP, notifs] = await Promise.all([
-      fetchAllLabs(),
-      fetchAllPeriods(),
-      fetchActivePeriod(),
-      fetchNotifications(userId),
-    ]);
-    setLabs(allLabs);
-    setPeriods(allPeriods);
-    setNotifications(notifs);
-    setActivePeriodId((prev) => prev || activeP?.id || allPeriods[0]?.id || null);
-    await refreshProfile();
+    try {
+      const [allLabs, allPeriods, activeP, notifs] = await Promise.all([
+        fetchAllLabs(),
+        fetchAllPeriods(),
+        fetchActivePeriod(),
+        fetchNotifications(userId),
+      ]);
+      setLabs(allLabs);
+      setPeriods(allPeriods);
+      setNotifications(notifs);
+      setActivePeriodId((prev) => prev || activeP?.id || allPeriods[0]?.id || null);
+      await refreshProfile();
+    } catch {
+      // Preserve existing shell state on transient refresh failure
+    }
   }, [userId, refreshProfile]);
 
   useEffect(() => {

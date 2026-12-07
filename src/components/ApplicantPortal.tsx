@@ -82,7 +82,9 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
   const [selectedFiles, setSelectedFiles] = useState<Record<string, File | null>>({});
 
   async function loadPortal(keepStage = false) {
-    setLoading(true);
+    if (!data) {
+      setLoading(true);
+    }
     try {
       const res = await fetchPortalData(user.id);
       setData(res);

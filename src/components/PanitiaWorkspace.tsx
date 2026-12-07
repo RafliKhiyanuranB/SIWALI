@@ -68,7 +68,9 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
 
   async function loadData(pId = activePeriodId) {
     if (!pId) return;
-    setLoading(true);
+    if (!period || period.id !== pId) {
+      setLoading(true);
+    }
     try {
       const res = await fetchPanitiaApplications(pId);
       setPeriod(res.period);

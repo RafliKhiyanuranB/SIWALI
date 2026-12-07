@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { JwtPayload } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import type { User, UserRole } from '../types';
@@ -39,7 +39,9 @@ export function canRoleAccessPath(role?: UserRole | string | null, pathname?: st
   if (!role || !pathname) return false;
   if (pathname.startsWith('/panitia')) return role === 'panitia';
   if (pathname.startsWith('/pengurus')) return role === 'pengurus';
-  if (pathname.startsWith('/riwayat')) return role === 'panitia' || role === 'pengurus';
+  if (pathname.startsWith('/riwayat')) {
+    return role === 'calon' || role === 'anggota' || role === 'panitia' || role === 'pengurus';
+  }
   if (pathname.startsWith('/portal')) return role === 'calon' || role === 'anggota';
   if (pathname.startsWith('/to-be')) return true;
   return false;
@@ -79,12 +81,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .maybeSingle();
 
       if (profErr) {
-        setProfile(null);
+        setProfile((prev) => (prev?.id === verifiedClaims.sub ? prev : null));
         return null;
       }
       const typedProf = (prof as User | null) ?? null;
       setProfile(typedProf);
       return typedProf;
+    } catch {
+      return null;
     } finally {
       setLoading(false);
     }
@@ -93,8 +97,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     loadClaimsAndProfile();
 
-    const { data: listener } = supabase.auth.onAuthStateChange(() => {
-      loadClaimsAndProfile();
+    const { data: listener } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        setClaims(null);
+        setProfile(null);
+        setLoading(false);
+        return;
+      }
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+        loadClaimsAndProfile();
+      }
     });
 
     return () => {
@@ -102,66 +114,77 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [loadClaimsAndProfile]);
 
-  async function signIn(email: string, password: string): Promise<User | null> {
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim().toLowerCase(),
-      password,
-    });
-    if (error) throw error;
-    return await loadClaimsAndProfile();
-  }
+  const signIn = useCallback(
+    async (email: string, password: string): Promise<User | null> => {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      if (error) throw error;
+      return await loadClaimsAndProfile();
+    },
+    [loadClaimsAndProfile]
+  );
 
-  async function signUp(input: SignUpInput) {
-    const { data, error } = await supabase.auth.signUp({
-      email: input.email.trim().toLowerCase(),
-      password: input.password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/portal`,
-        data: {
-          nim: input.nim.trim(),
-          full_name: input.full_name.trim(),
-          angkatan: input.angkatan,
-          semester: input.semester,
-          ipk: input.ipk,
-          phone: input.phone.trim(),
+  const signUp = useCallback(
+    async (input: SignUpInput) => {
+      const { data, error } = await supabase.auth.signUp({
+        email: input.email.trim().toLowerCase(),
+        password: input.password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/portal`,
+          data: {
+            nim: input.nim.trim(),
+            full_name: input.full_name.trim(),
+            angkatan: input.angkatan,
+            semester: input.semester,
+            ipk: input.ipk,
+            phone: input.phone.trim(),
+          },
         },
-      },
-    });
-    if (error) throw error;
-    // Supabase returns an empty identities array when email is already registered (anti-enumeration mode)
-    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-      throw new Error('Email sudah terdaftar. Silakan masuk melalui tab Masuk.');
-    }
-    await loadClaimsAndProfile();
-    return { needsEmailConfirmation: !data.session };
-  }
+      });
+      if (error) throw error;
+      // Supabase returns an empty identities array when email is already registered (anti-enumeration mode)
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        throw new Error('Email sudah terdaftar. Silakan masuk melalui tab Masuk.');
+      }
+      await loadClaimsAndProfile();
+      return { needsEmailConfirmation: !data.session };
+    },
+    [loadClaimsAndProfile]
+  );
 
-  async function signOut() {
+  const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setClaims(null);
     setProfile(null);
-  }
+  }, []);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        claims,
-        userId: claims?.sub ?? null,
-        profile,
-        loading,
-        authNotice,
-        clearAuthNotice: () => setAuthNotice(null),
-        signIn,
-        signUp,
-        signOut,
-        refreshProfile: async () => {
-          await loadClaimsAndProfile();
-        },
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const refreshProfile = useCallback(async () => {
+    await loadClaimsAndProfile();
+  }, [loadClaimsAndProfile]);
+
+  const clearAuthNotice = useCallback(() => {
+    setAuthNotice(null);
+  }, []);
+
+  const contextValue = useMemo<AuthContextValue>(
+    () => ({
+      claims,
+      userId: claims?.sub ?? null,
+      profile,
+      loading,
+      authNotice,
+      clearAuthNotice,
+      signIn,
+      signUp,
+      signOut,
+      refreshProfile,
+    }),
+    [claims, profile, loading, authNotice, clearAuthNotice, signIn, signUp, signOut, refreshProfile]
   );
+
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 };
 
 export function useAuth() {

@@ -84,7 +84,9 @@ export const PengurusWorkspace: React.FC<PengurusWorkspaceProps> = ({
 
   async function loadAll(pId = activePeriodId) {
     if (!pId) return;
-    setLoading(true);
+    if (!period || period.id !== pId) {
+      setLoading(true);
+    }
     try {
       const res = await fetchPengurusData(pId);
       setPeriod(res.period);
