@@ -293,6 +293,11 @@ export const PengurusWorkspace: React.FC<PengurusWorkspaceProps> = ({
           <h2 className="text-[16px] font-bold text-[#111827]">Lane Pengurus Laboratorium</h2>
           <p className="text-[12.5px] text-[#6b7280]">
             Penetapan Homebase, Kuota MK Praktikum, Pembekalan & Eskalasi Kondisi Khusus.
+            {period && (
+              <span className="ml-1 font-medium text-[#1A355B]">
+                • Kuota Periode: {members.length}/{period.quota_target} Warga Lab
+              </span>
+            )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

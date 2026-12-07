@@ -168,8 +168,9 @@ export const LandingAuth: React.FC<{ initialMode?: 'login' | 'register' }> = ({
           <div className="panel px-4 py-3 text-[12.5px] text-[#374151]">
             <div className="font-semibold text-[#111827]">{activePeriod.name}</div>
             <div className="mt-0.5 text-[#6b7280]">
-              Batas daftar: {formatDateId(activePeriod.registration_end)} • Min. IPK{' '}
-              {activePeriod.min_ipk.toFixed(2)} • Min. Sem {activePeriod.min_semester}
+              Batas daftar: {formatDateId(activePeriod.registration_end)} • Kuota:{' '}
+              {activePeriod.quota_target} • Min. IPK {activePeriod.min_ipk.toFixed(2)} • Min. Sem{' '}
+              {activePeriod.min_semester}
             </div>
           </div>
         )}

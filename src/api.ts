@@ -10,6 +10,7 @@ import type {
   KpiRow,
   Lab,
   NotificationItem,
+  PastApplicantRecord,
   RecruitmentPeriod,
   RubricConfig,
   SpecialEscalation,
@@ -539,6 +540,7 @@ export async function updatePeriodSettings(
     status: RecruitmentPeriod['status'];
     registration_end: string;
     min_ipk: number;
+    quota_target: number;
     passing_score: number;
     group_channel_url?: string;
   }
@@ -551,6 +553,7 @@ export async function createNewPeriod(params: {
   name: string;
   academic_year: string;
   semester_label: string;
+  quota_target?: number;
   createdBy: string;
   templatePeriod: RecruitmentPeriod | null;
 }) {
@@ -574,7 +577,7 @@ export async function createNewPeriod(params: {
       registration_end: regEnd,
       min_ipk: 3.0,
       min_semester: 3,
-      quota_target: 24,
+      quota_target: Math.max(1, params.quota_target ?? 24),
       passing_score: 75,
       selection_group_prefix: 'Kelompok Seleksi',
       group_channel_url: '',
@@ -808,6 +811,90 @@ export async function fetchAssignmentHistory(filters: {
         r.sk_number.toLowerCase().includes(q)
     );
   }
+  return rows;
+}
+
+export async function fetchPastApplicantsArchive(filters: {
+  periodFilter?: string;
+  decision?: string;
+  search?: string;
+}): Promise<PastApplicantRecord[]> {
+  const [labs, periods, appsRes] = await Promise.all([
+    fetchAllLabs(),
+    fetchAllPeriods(),
+    supabase
+      .from('applications')
+      .select('*')
+      .order('period_id', { ascending: true })
+      .order('rank_position', { ascending: true, nullsFirst: false })
+      .order('id', { ascending: true }),
+  ]);
+
+  if (appsRes.error) throw appsRes.error;
+
+  const labsMap = new Map(labs.map((l) => [l.id, l]));
+  const periodsMap = new Map(periods.map((p) => [p.id, p]));
+
+  let rows: PastApplicantRecord[] = (appsRes.data || []).map((r) => {
+    const p = periodsMap.get(r.period_id);
+    const prefLab = r.preferred_lab_id ? labsMap.get(r.preferred_lab_id) : undefined;
+    const homeLab = r.assigned_homebase_lab_id ? labsMap.get(r.assigned_homebase_lab_id) : undefined;
+    return {
+      id: r.id,
+      period_id: r.period_id,
+      period_name: p?.name || `Periode #${r.period_id}`,
+      academic_year: p?.academic_year || '-',
+      semester_label: p?.semester_label || '-',
+      period_status: p?.status || 'CLOSED',
+      period_quota: p?.quota_target ?? 24,
+      nim: r.nim,
+      full_name: r.full_name,
+      email: r.email,
+      angkatan: r.angkatan,
+      semester: r.semester,
+      ipk: Number(r.ipk),
+      bpmn_state: r.bpmn_state,
+      selection_group: r.selection_group,
+      day1_attended: r.day1_attended,
+      day1_score: r.day1_score != null ? Number(r.day1_score) : null,
+      day2_attended: r.day2_attended,
+      day2_score: r.day2_score != null ? Number(r.day2_score) : null,
+      day3_attended: r.day3_attended,
+      day3_score: r.day3_score != null ? Number(r.day3_score) : null,
+      total_score: r.total_score != null ? Number(r.total_score) : null,
+      rank_position: r.rank_position,
+      final_decision: r.final_decision as PastApplicantRecord['final_decision'],
+      final_notes: r.final_notes,
+      preferred_lab_name: prefLab?.name || null,
+      homebase_lab_name: homeLab?.name || null,
+      submitted_at: r.submitted_at,
+    };
+  });
+
+  if (filters.periodFilter === 'CLOSED') {
+    rows = rows.filter((r) => r.period_status === 'CLOSED');
+  } else if (filters.periodFilter && filters.periodFilter !== 'ALL') {
+    rows = rows.filter((r) => r.period_id === Number(filters.periodFilter));
+  }
+
+  if (filters.decision) {
+    rows = rows.filter((r) => r.final_decision === filters.decision);
+  }
+
+  if (filters.search?.trim()) {
+    const q = filters.search.trim().toLowerCase();
+    rows = rows.filter(
+      (r) =>
+        r.full_name.toLowerCase().includes(q) ||
+        r.nim.toLowerCase().includes(q) ||
+        r.email.toLowerCase().includes(q) ||
+        (r.selection_group || '').toLowerCase().includes(q) ||
+        (r.homebase_lab_name || '').toLowerCase().includes(q) ||
+        (r.preferred_lab_name || '').toLowerCase().includes(q) ||
+        r.period_name.toLowerCase().includes(q)
+    );
+  }
+
   return rows;
 }
 

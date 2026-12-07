@@ -24,6 +24,8 @@ DECLARE
   v_fathan uuid := '11111111-1111-4111-8111-111111111107';
   v_qomar uuid := '11111111-1111-4111-8111-111111111108';
   v_dimas uuid := '11111111-1111-4111-8111-111111111109';
+  v_alumni1 uuid := '11111111-1111-4111-8111-111111111110';
+  v_alumni2 uuid := '11111111-1111-4111-8111-111111111111';
 
   v_past_period bigint;
   v_active_period bigint;
@@ -102,7 +104,9 @@ BEGIN
     jsonb_build_object('id', v_yohanes,  'email', 'yohanes@labti.utm.ac.id',  'nim', '240411100097', 'name', 'Yohanes Oktanio',          'role', 'calon',    'ang', 2024, 'sem', 5, 'ipk', 3.71, 'phone', '085231000097', 'lab', NULL),
     jsonb_build_object('id', v_fathan,   'email', 'fathan@labti.utm.ac.id',   'nim', '240411100190', 'name', 'Fathan Ruhul Alam',        'role', 'calon',    'ang', 2024, 'sem', 5, 'ipk', 3.77, 'phone', '085231000190', 'lab', NULL),
     jsonb_build_object('id', v_qomar,    'email', 'qomar@labti.utm.ac.id',    'nim', '240411100128', 'name', 'Qomaruddin',               'role', 'calon',    'ang', 2024, 'sem', 5, 'ipk', 3.65, 'phone', '085231000128', 'lab', NULL),
-    jsonb_build_object('id', v_dimas,    'email', 'dimas@labti.utm.ac.id',    'nim', '250411100044', 'name', 'Dimas Arya Saputra',       'role', 'calon',    'ang', 2025, 'sem', 3, 'ipk', 3.42, 'phone', '085231000044', 'lab', NULL)
+    jsonb_build_object('id', v_dimas,    'email', 'dimas@labti.utm.ac.id',    'nim', '250411100044', 'name', 'Dimas Arya Saputra',       'role', 'calon',    'ang', 2025, 'sem', 3, 'ipk', 3.42, 'phone', '085231000044', 'lab', NULL),
+    jsonb_build_object('id', v_alumni1,  'email', 'alumni1@labti.utm.ac.id',  'nim', '230411100033', 'name', 'Rizky Maulana',            'role', 'calon',    'ang', 2023, 'sem', 7, 'ipk', 3.45, 'phone', '085231000033', 'lab', NULL),
+    jsonb_build_object('id', v_alumni2,  'email', 'alumni2@labti.utm.ac.id',  'nim', '230411100041', 'name', 'Aulia Putri Pertiwi',      'role', 'calon',    'ang', 2023, 'sem', 7, 'ipk', 3.38, 'phone', '085231000041', 'lab', NULL)
   );
 
   FOR v_user_rec IN SELECT elem AS u FROM jsonb_array_elements(v_users_seed) AS elem LOOP
@@ -220,7 +224,52 @@ BEGIN
     'day3', jsonb_build_object('date', (current_date + 18)::text, 'time', '10:00 - 11:30 WIB', 'location', 'Lab Komputasi Cerdas R.301')
   );
 
-  -- 6. Seed Applications across all BPMN stages
+  -- 6. Seed Applications across past period & active period BPMN stages
+  -- Past Period (Gasal 2025/2026 - CLOSED) historical applicant records
+  INSERT INTO public.applications (
+    period_id, user_id, nim, full_name, email, phone, angkatan, semester, ipk, preferred_lab_id,
+    motivation, bpmn_state, validation_result, selection_group, test_schedule,
+    day1_attended, day1_score, day2_attended, day2_score, day3_attended, day3_score,
+    total_score, rank_position, final_decision, final_notes, verified_at,
+    assigned_homebase_lab_id, meetup_confirmed, meetup_confirmed_at, submitted_at
+  ) VALUES
+    (
+      v_past_period, v_pengurus, '230411100004', 'Bagas Pratama Putra', 'pengurus@labti.utm.ac.id', '081234560004', 2023, 7, 3.79, v_lab_jarkom,
+      'Berkontribusi pada praktikum Jaringan Komputer & Keamanan Siber.',
+      'BERTUGAS', '{"passed":true,"ipk_ok":true,"semester_ok":true,"missing_docs":[],"invalid_docs":[],"summary":"5 berkas tervalidasi."}'::jsonb,
+      'Gelombang Gasal — Grup A', v_yohanes_sched,
+      true, 92.00, true, 90.50, true, 91.50,
+      91.35, 1, 'LOLOS', 'Lolos peringkat #1 periode Gasal 2025/2026.', now() - interval '125 days',
+      v_lab_jarkom, true, now() - interval '120 days', now() - interval '145 days'
+    ),
+    (
+      v_past_period, v_panitia, '230411100010', 'Nadia Kusuma Wardhani', 'panitia@labti.utm.ac.id', '081234560010', 2023, 7, 3.84, v_lab_rpl,
+      'Siap membimbing praktikum Basis Data & Rekayasa Perangkat Lunak.',
+      'BERTUGAS', '{"passed":true,"ipk_ok":true,"semester_ok":true,"missing_docs":[],"invalid_docs":[],"summary":"5 berkas tervalidasi."}'::jsonb,
+      'Gelombang Gasal — Grup A', v_yohanes_sched,
+      true, 89.50, true, 88.80, true, 90.00,
+      89.38, 2, 'LOLOS', 'Lolos peringkat #2 periode Gasal 2025/2026.', now() - interval '125 days',
+      v_lab_rpl, true, now() - interval '120 days', now() - interval '145 days'
+    ),
+    (
+      v_past_period, v_alumni1, '230411100033', 'Rizky Maulana', 'alumni1@labti.utm.ac.id', '085231000033', 2023, 7, 3.45, v_lab_sc,
+      'Ingin bergabung pada praktikum Komputasi Cerdas.',
+      'GUGUR_AKHIR', '{"passed":true,"ipk_ok":true,"semester_ok":true,"missing_docs":[],"invalid_docs":[],"summary":"5 berkas tervalidasi."}'::jsonb,
+      'Gelombang Gasal — Grup B', v_yohanes_sched,
+      true, 72.00, true, 70.50, true, 74.00,
+      71.98, 3, 'TIDAK_LOLOS', 'Belum memenuhi ambang nilai kelulusan (75.00).', now() - interval '125 days',
+      NULL, false, NULL, now() - interval '144 days'
+    ),
+    (
+      v_past_period, v_alumni2, '230411100041', 'Aulia Putri Pertiwi', 'alumni2@labti.utm.ac.id', '085231000041', 2023, 7, 3.38, v_lab_daspro,
+      'Tertarik menjadi asisten praktikum Algoritma.',
+      'GUGUR_HARI_2', '{"passed":true,"ipk_ok":true,"semester_ok":true,"missing_docs":[],"invalid_docs":[],"summary":"5 berkas tervalidasi."}'::jsonb,
+      'Gelombang Gasal — Grup B', v_yohanes_sched,
+      true, 76.00, false, NULL, NULL, NULL,
+      NULL, NULL, 'TIDAK_LOLOS', 'Gugur karena tidak hadir pada Tes Hari 2.', now() - interval '130 days',
+      NULL, false, NULL, now() - interval '143 days'
+    );
+
   -- Siti (PERLU_REVISI, 4/5 docs)
   INSERT INTO public.applications (
     period_id, user_id, nim, full_name, email, phone, angkatan, semester, ipk, preferred_lab_id,

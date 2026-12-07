@@ -275,6 +275,7 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
         <div>
           <div className="text-[12px] text-[#6b7280]">
             {period?.name} • {user.nim || user.email}
+            {period && ` • Kuota Periode: ${period.quota_target} peserta`}
           </div>
           <h2 className="text-[17px] font-bold text-[#111827]">{user.full_name}</h2>
           <p className="text-[13px] text-[#4b5563]">
@@ -341,7 +342,8 @@ export const ApplicantPortal: React.FC<ApplicantPortalProps> = ({ user, onRefres
             </h3>
             <p className="text-[12.5px] text-[#6b7280]">
               Berkas disimpan di Supabase Storage dan divalidasi otomatis (batas daftar s.d.{' '}
-              {formatDateId(period?.registration_end)}).
+              {formatDateId(period?.registration_end)}
+              {period ? ` • Kuota penerimaan: ${period.quota_target} peserta` : ''}).
             </p>
           </div>
 

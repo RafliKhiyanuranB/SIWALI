@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Search, X } from 'lucide-react';
 import type { Application, RecruitmentPeriod } from '../types';
 import {
   STATE_META,
@@ -41,6 +41,7 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
   const [busy, setBusy] = useState(false);
 
   const [gradeDay, setGradeDay] = useState<1 | 2 | 3>(1);
+  const [gradingSearch, setGradingSearch] = useState('');
   const [attended, setAttended] = useState(true);
   const [criteriaScores, setCriteriaScores] = useState<Record<string, number>>({});
   const [gradeNotes, setGradeNotes] = useState('');
@@ -53,6 +54,7 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
     status: 'OPEN' as RecruitmentPeriod['status'],
     registration_end: '',
     min_ipk: '3.0',
+    quota_target: '24',
     passing_score: '75',
     group_channel_url: '',
   });
@@ -61,6 +63,7 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
     name: 'Rekrutmen Warga Lab & Asisten Gasal 2027/2028',
     academic_year: '2027/2028',
     semester_label: 'Gasal',
+    quota_target: '24',
   });
 
   async function loadData(pId = activePeriodId) {
@@ -75,6 +78,7 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
         status: res.period.status,
         registration_end: res.period.registration_end.slice(0, 10),
         min_ipk: String(res.period.min_ipk),
+        quota_target: String(res.period.quota_target),
         passing_score: String(res.period.passing_score),
         group_channel_url: res.period.group_channel_url || '',
       });
@@ -105,8 +109,22 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
   const gradableApps = apps.filter(
     (a) => !['DRAFT', 'MENUNGGU_VALIDASI', 'PERLU_REVISI', 'GUGUR_BERKAS'].includes(a.bpmn_state)
   );
+  const normalizedGradingQuery = gradingSearch.trim().toLowerCase();
+  const filteredGradableApps = normalizedGradingQuery
+    ? gradableApps.filter(
+        (a) =>
+          a.full_name.toLowerCase().includes(normalizedGradingQuery) ||
+          a.nim.toLowerCase().includes(normalizedGradingQuery) ||
+          a.email.toLowerCase().includes(normalizedGradingQuery) ||
+          (a.selection_group || '').toLowerCase().includes(normalizedGradingQuery) ||
+          (STATE_META[a.bpmn_state]?.label || a.bpmn_state)
+            .toLowerCase()
+            .includes(normalizedGradingQuery)
+      )
+    : gradableApps;
   const selectedApp = apps.find((a) => a.id === selectedAppId) || null;
-  const gradableSelectedApp = gradableApps.find((a) => a.id === selectedAppId) || gradableApps[0] || null;
+  const gradableSelectedApp =
+    filteredGradableApps.find((a) => a.id === selectedAppId) || filteredGradableApps[0] || null;
   const gradingTarget = tab === 'grading' ? gradableSelectedApp : selectedApp;
 
   useEffect(() => {
@@ -228,9 +246,14 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
       return;
     }
     const parsedMinIpk = parseDecimalInput(periodForm.min_ipk);
+    const parsedQuota = Number(periodForm.quota_target);
     const parsedPassing = parseDecimalInput(periodForm.passing_score);
     if (Number.isNaN(parsedMinIpk) || parsedMinIpk < 0 || parsedMinIpk > 4) {
       setMessage({ tone: 'err', text: 'Minimal IPK harus di antara 0.00 sampai 4.00.' });
+      return;
+    }
+    if (!Number.isInteger(parsedQuota) || parsedQuota < 1) {
+      setMessage({ tone: 'err', text: 'Kuota pendaftaran periode minimal 1 peserta.' });
       return;
     }
     if (Number.isNaN(parsedPassing) || parsedPassing < 0 || parsedPassing > 100) {
@@ -245,6 +268,7 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
         status: periodForm.status,
         registration_end: new Date(`${periodForm.registration_end}T23:59:59`).toISOString(),
         min_ipk: parsedMinIpk,
+        quota_target: parsedQuota,
         passing_score: parsedPassing,
         group_channel_url: periodForm.group_channel_url.trim(),
       });
@@ -261,11 +285,19 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
   async function handleCreatePeriod(e: React.FormEvent) {
     e.preventDefault();
     if (!userId) return;
+    const parsedQuota = Number(newPeriodForm.quota_target);
+    if (!Number.isInteger(parsedQuota) || parsedQuota < 1) {
+      setMessage({ tone: 'err', text: 'Kuota periode baru minimal 1 peserta.' });
+      return;
+    }
     setBusy(true);
     setMessage(null);
     try {
       const created = await createNewPeriod({
-        ...newPeriodForm,
+        name: newPeriodForm.name,
+        academic_year: newPeriodForm.academic_year,
+        semester_label: newPeriodForm.semester_label,
+        quota_target: parsedQuota,
         createdBy: userId,
         templatePeriod: period,
       });
@@ -290,6 +322,17 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
           <p className="text-[12.5px] text-[#6b7280]">
             Periode, validasi berkas, rubrik tes 3 hari, rekap & verifikasi kelulusan.
           </p>
+          {period && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
+              <span className="rounded border border-[#bfdbfe] bg-[#eff6ff] px-2 py-0.5 font-semibold text-[#1e40af]">
+                Kuota Periode: {period.quota_target} Peserta
+              </span>
+              <span className="rounded border border-[#e5e7eb] bg-[#f9fafb] px-2 py-0.5 text-[#374151]">
+                Pendaftar: {apps.length} • Lolos Berkas: {gradableApps.length} • Lolos Akhir:{' '}
+                {apps.filter((a) => a.final_decision === 'LOLOS').length}/{period.quota_target}
+              </span>
+            </div>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
@@ -316,7 +359,7 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
       {showNewPeriod && (
         <form onSubmit={handleCreatePeriod} className="panel space-y-3 p-4 text-[13px]">
           <div className="font-bold text-[#1A355B]">Buka Periode Baru (Task_BukaPeriode)</div>
-          <div className="grid gap-2.5 sm:grid-cols-4">
+          <div className="grid gap-2.5 sm:grid-cols-5">
             <input
               type="text"
               required
@@ -345,6 +388,18 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
               <option value="Gasal">Gasal</option>
               <option value="Genap">Genap</option>
             </select>
+            <input
+              type="number"
+              min={1}
+              required
+              value={newPeriodForm.quota_target}
+              onChange={(e) =>
+                setNewPeriodForm({ ...newPeriodForm, quota_target: e.target.value })
+              }
+              placeholder="Kuota"
+              title="Kuota penerimaan periode"
+              className="rounded-md border border-[#d1d5db] px-2.5 py-1.5"
+            />
           </div>
           <div className="flex justify-end gap-2">
             <button
@@ -520,32 +575,63 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
 
           {tab === 'grading' && (
             <div className="grid gap-4 lg:grid-cols-12">
-              <div className="panel divide-y divide-[#f3f4f6] p-3 lg:col-span-5">
-                {gradableApps.length === 0 ? (
-                  <p className="p-3 text-[13px] text-[#6b7280]">
-                    Belum ada peserta berstatus Lolos Berkas pada periode ini.
-                  </p>
-                ) : (
-                  gradableApps.map((a) => (
-                    <button
-                      key={a.id}
-                      onClick={() => setSelectedAppId(a.id)}
-                      className={`block w-full px-3 py-2.5 text-left text-[12.5px] ${
-                        gradableSelectedApp?.id === a.id ? 'rounded bg-[#eff6ff]' : 'hover:bg-[#f9fafb]'
-                      }`}
-                    >
-                      <div className="flex justify-between font-semibold">
-                        <span>{a.full_name}</span>
-                        <span className="font-mono text-[#6b7280]">{a.nim}</span>
-                      </div>
-                      <div className="mt-1 font-mono text-[11.5px] text-[#4b5563]">
-                        H1: {a.day1_attended === false ? 'Absen' : a.day1_score ?? '-'} | H2:{' '}
-                        {a.day2_attended === false ? 'Absen' : a.day2_score ?? '-'} | H3:{' '}
-                        {a.day3_attended === false ? 'Absen' : a.day3_score ?? '-'}
-                      </div>
-                    </button>
-                  ))
-                )}
+              <div className="panel flex flex-col p-3 lg:col-span-5">
+                <div className="mb-2 space-y-1.5 border-b border-[#e5e7eb] pb-2.5">
+                  <div className="relative flex items-center">
+                    <Search className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#9ca3af]" />
+                    <input
+                      type="text"
+                      value={gradingSearch}
+                      onChange={(e) => setGradingSearch(e.target.value)}
+                      placeholder="Cari nama, NIM, email, atau grup..."
+                      className="w-full rounded-md border border-[#d1d5db] py-1.5 pl-8 pr-7 text-[12.5px] focus:border-[#1A355B] focus:outline-none"
+                    />
+                    {gradingSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setGradingSearch('')}
+                        className="absolute right-2 text-[#9ca3af] hover:text-[#4b5563]"
+                        aria-label="Hapus pencarian"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-[#6b7280]">
+                    Menampilkan {filteredGradableApps.length} dari {gradableApps.length} peserta lolos berkas
+                  </div>
+                </div>
+                <div className="divide-y divide-[#f3f4f6]">
+                  {gradableApps.length === 0 ? (
+                    <p className="p-3 text-[13px] text-[#6b7280]">
+                      Belum ada peserta berstatus Lolos Berkas pada periode ini.
+                    </p>
+                  ) : filteredGradableApps.length === 0 ? (
+                    <p className="p-3 text-[13px] text-[#6b7280]">
+                      Tidak ada peserta yang cocok dengan "{gradingSearch.trim()}".
+                    </p>
+                  ) : (
+                    filteredGradableApps.map((a) => (
+                      <button
+                        key={a.id}
+                        onClick={() => setSelectedAppId(a.id)}
+                        className={`block w-full px-3 py-2.5 text-left text-[12.5px] ${
+                          gradableSelectedApp?.id === a.id ? 'rounded bg-[#eff6ff]' : 'hover:bg-[#f9fafb]'
+                        }`}
+                      >
+                        <div className="flex justify-between font-semibold">
+                          <span>{a.full_name}</span>
+                          <span className="font-mono text-[#6b7280]">{a.nim}</span>
+                        </div>
+                        <div className="mt-1 font-mono text-[11.5px] text-[#4b5563]">
+                          H1: {a.day1_attended === false ? 'Absen' : a.day1_score ?? '-'} | H2:{' '}
+                          {a.day2_attended === false ? 'Absen' : a.day2_score ?? '-'} | H3:{' '}
+                          {a.day3_attended === false ? 'Absen' : a.day3_score ?? '-'}
+                        </div>
+                      </button>
+                    ))
+                  )}
+                </div>
               </div>
 
               <div className="panel p-5 lg:col-span-7">
@@ -823,6 +909,21 @@ export const PanitiaWorkspace: React.FC<PanitiaWorkspaceProps> = ({
                     required
                     value={periodForm.min_ipk}
                     onChange={(e) => setPeriodForm({ ...periodForm, min_ipk: e.target.value })}
+                    className="w-full rounded-md border border-[#d1d5db] px-3 py-1.5"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium">
+                    Kuota Pendaftaran Periode
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={periodForm.quota_target}
+                    onChange={(e) =>
+                      setPeriodForm({ ...periodForm, quota_target: e.target.value })
+                    }
                     className="w-full rounded-md border border-[#d1d5db] px-3 py-1.5"
                   />
                 </div>

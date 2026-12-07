@@ -276,3 +276,34 @@ export interface KpiRow {
   actualToBe: string;
   status: string;
 }
+
+export interface PastApplicantRecord {
+  id: number;
+  period_id: number;
+  period_name: string;
+  academic_year: string;
+  semester_label: string;
+  period_status: RecruitmentPeriod['status'];
+  period_quota: number;
+  nim: string;
+  full_name: string;
+  email: string;
+  angkatan: number;
+  semester: number;
+  ipk: number;
+  bpmn_state: string;
+  selection_group: string | null;
+  day1_attended: boolean | null;
+  day1_score: number | null;
+  day2_attended: boolean | null;
+  day2_score: number | null;
+  day3_attended: boolean | null;
+  day3_score: number | null;
+  total_score: number | null;
+  rank_position: number | null;
+  final_decision: 'PENDING' | 'LOLOS' | 'TIDAK_LOLOS';
+  final_notes: string | null;
+  preferred_lab_name: string | null;
+  homebase_lab_name: string | null;
+  submitted_at: string | null;
+}
