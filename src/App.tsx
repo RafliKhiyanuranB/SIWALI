@@ -73,8 +73,8 @@ const AuthenticatedShell: React.FC<{ children: (ctx: ShellContext) => React.Reac
           await refreshShell();
         }}
         onLogout={async () => {
-          navigate('/', { replace: true, state: null });
           await signOut();
+          navigate('/masuk', { replace: true, state: null });
         }}
       />
       <main className="pb-10">

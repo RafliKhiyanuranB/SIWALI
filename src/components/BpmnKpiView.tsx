@@ -53,6 +53,7 @@ const BPMN_LANES = [
     nodes: [
       { id: 'Task_Homebase', name: 'Menentukan Homebase di Sistem', states: ['HOMEBASE_DITETAPKAN'] },
       { id: 'Task_Kuota', name: 'Menentukan Kuota Asisten per Mata Kuliah' },
+      { id: 'Task_Eskalasi0Lolos', name: 'Menindaklanjuti SOP Kondisi Khusus 0 Peserta Lolos (PC-07)' },
     ],
   },
   {
