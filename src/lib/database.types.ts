@@ -911,6 +911,10 @@ export type Database = {
         Args: { p_application_id: number }
         Returns: Json
       }
+      get_accepted_past_applicants: {
+        Args: { p_period_id?: number }
+        Returns: Json
+      }
       get_course_schedules_with_eligibility: {
         Args: { p_period_id: number }
         Returns: Json

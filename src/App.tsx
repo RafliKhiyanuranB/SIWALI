@@ -191,7 +191,7 @@ export function App() {
             path="/riwayat"
             element={
               <ProtectedRoute>
-                <RoleRoute allowedRoles={['panitia', 'pengurus']}>
+                <RoleRoute allowedRoles={['calon', 'anggota', 'panitia', 'pengurus']}>
                   <AuthenticatedShell>
                     {(ctx) => <HistoryArchive periods={ctx.periods} labs={ctx.labs} />}
                   </AuthenticatedShell>

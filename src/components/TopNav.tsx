@@ -57,6 +57,7 @@ export const TopNav: React.FC<TopNavProps> = ({
         ]
       : [
           { to: '/portal', label: 'Portal Peserta' },
+          { to: '/riwayat', label: 'Pendaftar Terdahulu' },
           { to: '/to-be', label: 'Alur To-Be' },
         ];
 

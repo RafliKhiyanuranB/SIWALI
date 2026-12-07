@@ -307,3 +307,22 @@ export interface PastApplicantRecord {
   homebase_lab_name: string | null;
   submitted_at: string | null;
 }
+
+export interface AcceptedPastApplicant {
+  id: number;
+  period_id: number;
+  period_name: string;
+  academic_year: string;
+  semester_label: string;
+  period_quota: number;
+  nim: string;
+  full_name: string;
+  angkatan: number;
+  day1_score: number | null;
+  day2_score: number | null;
+  day3_score: number | null;
+  total_score: number | null;
+  rank_position: number | null;
+  homebase_lab_name: string;
+  bpmn_state: string;
+}

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Printer } from 'lucide-react';
 import type {
+  AcceptedPastApplicant,
   AssignmentHistoryRecord,
   Lab,
   PastApplicantRecord,
@@ -9,22 +10,34 @@ import type {
 import {
   STATE_META,
   badgeClasses,
+  fetchAcceptedPastApplicants,
   fetchAssignmentHistory,
   fetchPastApplicantsArchive,
   formatDateId,
 } from '../api';
+import { useAuth } from '../contexts/AuthContext';
 
 interface HistoryArchiveProps {
   periods: RecruitmentPeriod[];
   labs: Lab[];
 }
 
-type ArchiveTab = 'sk' | 'past_applicants';
+type ArchiveTab = 'past_accepted' | 'sk' | 'past_all';
 
 export const HistoryArchive: React.FC<HistoryArchiveProps> = ({ periods, labs }) => {
-  const [tab, setTab] = useState<ArchiveTab>('sk');
+  const { profile } = useAuth();
+  const isStaff = profile?.role === 'panitia' || profile?.role === 'pengurus';
 
-  // Tab 1: Arsip SK Penugasan (PC-06)
+  const [tab, setTab] = useState<ArchiveTab>(isStaff ? 'sk' : 'past_accepted');
+
+  // Student-safe view: accepted past applicants & scores
+  const [acceptedRows, setAcceptedRows] = useState<AcceptedPastApplicant[]>([]);
+  const [accPeriodId, setAccPeriodId] = useState('');
+  const [accSearch, setAccSearch] = useState('');
+  const [accLoading, setAccLoading] = useState(true);
+  const [accError, setAccError] = useState('');
+
+  // Staff Tab 1: Arsip SK Penugasan (PC-06)
   const [records, setRecords] = useState<AssignmentHistoryRecord[]>([]);
   const [periodId, setPeriodId] = useState('');
   const [labName, setLabName] = useState('');
@@ -32,15 +45,36 @@ export const HistoryArchive: React.FC<HistoryArchiveProps> = ({ periods, labs })
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Tab 2: Record Pendaftar Terdahulu
+  // Staff Tab 2: Record Pendaftar Terdahulu (default LOLOS, filterable)
   const [pastRecords, setPastRecords] = useState<PastApplicantRecord[]>([]);
   const [pastPeriodFilter, setPastPeriodFilter] = useState<string>('CLOSED');
-  const [pastDecision, setPastDecision] = useState<string>('');
+  const [pastDecision, setPastDecision] = useState<string>('LOLOS');
   const [pastSearch, setPastSearch] = useState<string>('');
   const [pastLoading, setPastLoading] = useState(false);
   const [pastError, setPastError] = useState('');
 
+  useEffect(() => {
+    setTab(isStaff ? 'sk' : 'past_accepted');
+  }, [isStaff]);
+
+  async function loadAcceptedPast() {
+    setAccLoading(true);
+    setAccError('');
+    try {
+      const rows = await fetchAcceptedPastApplicants({
+        periodId: accPeriodId,
+        search: accSearch,
+      });
+      setAcceptedRows(rows);
+    } catch (err) {
+      setAccError((err as Error).message);
+    } finally {
+      setAccLoading(false);
+    }
+  }
+
   async function loadHistory() {
+    if (!isStaff) return;
     setLoading(true);
     setError('');
     try {
@@ -58,6 +92,7 @@ export const HistoryArchive: React.FC<HistoryArchiveProps> = ({ periods, labs })
   }
 
   async function loadPastApplicants() {
+    if (!isStaff) return;
     setPastLoading(true);
     setPastError('');
     try {
@@ -75,64 +110,183 @@ export const HistoryArchive: React.FC<HistoryArchiveProps> = ({ periods, labs })
   }
 
   useEffect(() => {
-    loadHistory();
+    if (!isStaff && tab === 'past_accepted') {
+      loadAcceptedPast();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [periodId, labName]);
+  }, [isStaff, tab, accPeriodId]);
 
   useEffect(() => {
-    if (tab === 'past_applicants') {
+    if (isStaff) {
+      loadHistory();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStaff, periodId, labName]);
+
+  useEffect(() => {
+    if (isStaff && tab === 'past_all') {
       loadPastApplicants();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, pastPeriodFilter, pastDecision]);
+  }, [isStaff, tab, pastPeriodFilter, pastDecision]);
+
+  const closedPeriods = periods.filter((p) => p.status === 'CLOSED');
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 px-4 py-6">
       <div className="panel flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
           <h2 className="text-[16px] font-bold text-[#111827]">
-            Arsip SK & Record Pendaftar Terdahulu
+            {isStaff
+              ? 'Arsip SK & Record Pendaftar Terdahulu'
+              : 'Record Pendaftar Warga Lab Terdahulu (Diterima)'}
           </h2>
           <p className="text-[12.5px] text-[#6b7280]">
-            Riwayat penugasan asisten (PC-06) serta rekap historis pendaftar periode sebelumnya.
+            {isStaff
+              ? 'Riwayat penugasan asisten (PC-06) serta rekap historis pendaftar periode sebelumnya.'
+              : 'Daftar pelamar Warga Lab periode terdahulu yang dinyatakan diterima (LOLOS) beserta rekap nilai seleksi.'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="no-print inline-flex items-center gap-1 rounded border border-[#d1d5db] px-3 py-1.5 text-[12.5px] font-medium hover:bg-[#f9fafb]"
-        >
-          <Printer className="h-3.5 w-3.5" />
-          Cetak
-        </button>
+        {isStaff && (
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="no-print inline-flex items-center gap-1 rounded border border-[#d1d5db] px-3 py-1.5 text-[12.5px] font-medium hover:bg-[#f9fafb]"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            Cetak
+          </button>
+        )}
       </div>
 
-      <div className="no-print flex flex-wrap gap-1.5">
-        <button
-          type="button"
-          onClick={() => setTab('sk')}
-          className={`rounded-md border px-3 py-1.5 text-[12.5px] font-semibold ${
-            tab === 'sk'
-              ? 'border-[#1A355B] bg-[#1A355B] text-white'
-              : 'border-[#e5e7eb] bg-white text-[#374151]'
-          }`}
-        >
-          Arsip SK Penugasan (PC-06)
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('past_applicants')}
-          className={`rounded-md border px-3 py-1.5 text-[12.5px] font-semibold ${
-            tab === 'past_applicants'
-              ? 'border-[#1A355B] bg-[#1A355B] text-white'
-              : 'border-[#e5e7eb] bg-white text-[#374151]'
-          }`}
-        >
-          Record Pendaftar Terdahulu
-        </button>
-      </div>
+      {isStaff && (
+        <div className="no-print flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => setTab('sk')}
+            className={`rounded-md border px-3 py-1.5 text-[12.5px] font-semibold ${
+              tab === 'sk'
+                ? 'border-[#1A355B] bg-[#1A355B] text-white'
+                : 'border-[#e5e7eb] bg-white text-[#374151]'
+            }`}
+          >
+            Arsip SK Penugasan (PC-06)
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('past_all')}
+            className={`rounded-md border px-3 py-1.5 text-[12.5px] font-semibold ${
+              tab === 'past_all'
+                ? 'border-[#1A355B] bg-[#1A355B] text-white'
+                : 'border-[#e5e7eb] bg-white text-[#374151]'
+            }`}
+          >
+            Record Pendaftar Terdahulu
+          </button>
+        </div>
+      )}
 
-      {tab === 'sk' && (
+      {!isStaff && (
+        <div className="panel space-y-3 p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              loadAcceptedPast();
+            }}
+            className="flex flex-wrap gap-2"
+          >
+            <input
+              type="text"
+              value={accSearch}
+              onChange={(e) => setAccSearch(e.target.value)}
+              placeholder="Cari nama, NIM, angkatan, atau homebase lab..."
+              className="min-w-48 flex-1 rounded-md border border-[#d1d5db] px-3 py-1.5 text-[13px]"
+            />
+            <select
+              value={accPeriodId}
+              onChange={(e) => setAccPeriodId(e.target.value)}
+              className="rounded-md border border-[#d1d5db] px-2.5 py-1.5 text-[13px]"
+            >
+              <option value="">Semua Periode Terdahulu</option>
+              {closedPeriods.map((p) => (
+                <option key={p.id} value={String(p.id)}>
+                  {p.semester_label} {p.academic_year} (Kuota {p.quota_target})
+                </option>
+              ))}
+            </select>
+            <button
+              type="submit"
+              className="rounded-md bg-[#1A355B] px-3.5 py-1.5 text-[13px] font-semibold text-white"
+            >
+              Cari
+            </button>
+          </form>
+
+          <div className="overflow-x-auto">
+            {accError && (
+              <div className="mb-3 rounded-md border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-[12.5px] text-[#991b1b]">
+                {accError}
+              </div>
+            )}
+            <table className="w-full border-collapse text-left text-[12.5px]">
+              <thead>
+                <tr className="border-b border-[#e5e7eb] text-[#6b7280]">
+                  <th className="py-2 pr-3">Periode & Kuota</th>
+                  <th className="py-2 px-3">Warga Lab Diterima</th>
+                  <th className="py-2 px-3">Peringkat</th>
+                  <th className="py-2 px-3">Nilai Tes (H1 / H2 / H3 → Total)</th>
+                  <th className="py-2 pl-3">Homebase Lab</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#f3f4f6]">
+                {accLoading ? (
+                  <tr>
+                    <td colSpan={5} className="py-6 text-center text-[#6b7280]">
+                      Memuat record pendaftar terdahulu...
+                    </td>
+                  </tr>
+                ) : acceptedRows.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-6 text-center text-[#6b7280]">
+                      Belum ada record pendaftar Warga Lab terdahulu yang cocok dengan pencarian.
+                    </td>
+                  </tr>
+                ) : (
+                  acceptedRows.map((r) => (
+                    <tr key={r.id}>
+                      <td className="py-2.5 pr-3">
+                        <div className="font-semibold text-[#111827]">
+                          {r.semester_label} {r.academic_year}
+                        </div>
+                        <div className="text-[11px] text-[#6b7280]">Kuota {r.period_quota} peserta</div>
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <strong>{r.full_name}</strong>{' '}
+                        <span className="font-mono text-[#6b7280]">({r.nim})</span>
+                        <div className="text-[11.5px] text-[#6b7280]">Angkatan {r.angkatan}</div>
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <span className="inline-block rounded-full border border-[#bbf7d0] bg-[#f0fdf4] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[#166534]">
+                          LOLOS #{r.rank_position ?? '-'}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 font-mono text-[12px] text-[#374151]">
+                        {r.day1_score ?? '-'} / {r.day2_score ?? '-'} / {r.day3_score ?? '-'} →{' '}
+                        <strong className="text-[#1A355B]">{r.total_score ?? '-'}</strong>
+                      </td>
+                      <td className="py-2.5 pl-3 text-[12px] font-medium text-[#111827]">
+                        {r.homebase_lab_name}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {isStaff && tab === 'sk' && (
         <div className="panel space-y-3 p-4">
           <form
             onSubmit={(e) => {
@@ -238,7 +392,7 @@ export const HistoryArchive: React.FC<HistoryArchiveProps> = ({ periods, labs })
         </div>
       )}
 
-      {tab === 'past_applicants' && (
+      {isStaff && tab === 'past_all' && (
         <div className="panel space-y-3 p-4">
           <form
             onSubmit={(e) => {
@@ -272,8 +426,8 @@ export const HistoryArchive: React.FC<HistoryArchiveProps> = ({ periods, labs })
               onChange={(e) => setPastDecision(e.target.value)}
               className="rounded-md border border-[#d1d5db] px-2.5 py-1.5 text-[13px]"
             >
+              <option value="LOLOS">Diterima (LOLOS)</option>
               <option value="">Semua Keputusan</option>
-              <option value="LOLOS">LOLOS</option>
               <option value="TIDAK_LOLOS">TIDAK_LOLOS</option>
               <option value="PENDING">PENDING</option>
             </select>

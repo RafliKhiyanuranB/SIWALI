@@ -1,6 +1,7 @@
 import { STORAGE_BUCKET, supabase } from './lib/supabase';
 import type { Json } from './lib/database.types';
 import type {
+  AcceptedPastApplicant,
   Application,
   ApplicationDocument,
   AssistantSelection,
@@ -891,6 +892,45 @@ export async function fetchPastApplicantsArchive(filters: {
         (r.selection_group || '').toLowerCase().includes(q) ||
         (r.homebase_lab_name || '').toLowerCase().includes(q) ||
         (r.preferred_lab_name || '').toLowerCase().includes(q) ||
+        r.period_name.toLowerCase().includes(q)
+    );
+  }
+
+  return rows;
+}
+
+export async function fetchAcceptedPastApplicants(filters?: {
+  periodId?: string;
+  search?: string;
+}): Promise<AcceptedPastApplicant[]> {
+  const { data, error } = await supabase.rpc('get_accepted_past_applicants', {
+    p_period_id: filters?.periodId ? Number(filters.periodId) : undefined,
+  });
+  if (error) {
+    if (error.message?.includes('get_accepted_past_applicants')) {
+      throw new Error(
+        'Fungsi database arsip pendaftar terdahulu belum diterapkan (jalankan migrasi 202612070001_accepted_past_applicants_rpc.sql di SQL Editor Supabase).'
+      );
+    }
+    throw error;
+  }
+
+  let rows = ((data as unknown as AcceptedPastApplicant[]) || []).map((r) => ({
+    ...r,
+    day1_score: r.day1_score != null ? Number(r.day1_score) : null,
+    day2_score: r.day2_score != null ? Number(r.day2_score) : null,
+    day3_score: r.day3_score != null ? Number(r.day3_score) : null,
+    total_score: r.total_score != null ? Number(r.total_score) : null,
+  }));
+
+  if (filters?.search?.trim()) {
+    const q = filters.search.trim().toLowerCase();
+    rows = rows.filter(
+      (r) =>
+        r.full_name.toLowerCase().includes(q) ||
+        r.nim.toLowerCase().includes(q) ||
+        String(r.angkatan).includes(q) ||
+        r.homebase_lab_name.toLowerCase().includes(q) ||
         r.period_name.toLowerCase().includes(q)
     );
   }
